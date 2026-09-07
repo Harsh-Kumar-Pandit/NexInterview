@@ -171,9 +171,6 @@ npm run dev --prefix frontend    # :5173
 
 ## 👨‍💻 Author
 
-**Harsh Kumar Pandit** — B.Tech CSE, GGITS Jabalpur (RGPV)
+**Harsh Kumar Pandit**
 [GitHub](https://github.com/Harsh-Kumar-Pandit)
 
-## 📄 License
-
-ISC License
