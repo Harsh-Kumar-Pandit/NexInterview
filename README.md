@@ -1,60 +1,99 @@
-# NexInterview 🎯
-### AI-Powered Technical Interview Platform
+<div align="center">
 
-<p align="center">
-  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
-  <img src="https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=white" />
-  <img src="https://img.shields.io/badge/Socket.IO-Real--Time-010101?style=for-the-badge&logo=socket.io" />
-  <img src="https://img.shields.io/badge/Monaco-Editor-007ACC?style=for-the-badge&logo=visual-studio-code" />
-  <img src="https://img.shields.io/badge/Stream-Video%20%26%20Chat-005FFF?style=for-the-badge&logo=stream" />
-  <img src="https://img.shields.io/badge/AI-Powered-8B5CF6?style=for-the-badge" />
-</p>
+# 🎯 NexInterview
 
-<p align="center">
-  NexInterview is a full-stack technical interview platform where interviewers and candidates connect via live 1-on-1 video calls, collaborate on a real VSCode-powered code editor, and get instant AI-generated feedback — all in one seamless session.
-</p>
+### AI-Powered Live Technical Interview Platform
 
----
+Interviewer and candidate connect over live video, pair-code together in a real VSCode-powered editor, run the code, and get an AI-generated review — all in one room, in real time.
 
-## ✨ Features
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Socket.IO](https://img.shields.io/badge/Socket.IO-Real--Time-010101?style=for-the-badge&logo=socket.io)](https://socket.io/)
+[![Monaco Editor](https://img.shields.io/badge/Monaco-Editor-007ACC?style=for-the-badge&logo=visualstudiocode)](https://microsoft.github.io/monaco-editor/)
+[![Stream](https://img.shields.io/badge/Stream-Video%20%26%20Chat-005FFF?style=for-the-badge&logo=stream)](https://getstream.io/)
+[![AI](https://img.shields.io/badge/AI--Powered-Code%20Review-8B5CF6?style=for-the-badge)](#-ai-code-review)
 
-- 🎥 **Live 1-on-1 Video Calling** — Stream-powered video calls with low latency, directly in the browser
-- 💬 **Real-Time Chat** — In-session text chat powered by Stream Chat SDK
-- 💻 **Real-Time Collaborative Code Editor** — Monaco Editor (the engine behind VSCode) with live code sync via Socket.IO
-- 🤖 **AI Code Review** — Instant automated analysis covering correctness, bugs, time/space complexity, better approaches, and edge cases
-- 🏆 **Interview Scoring** — AI gives a score out of 10 with detailed structured feedback
-- 🧪 **Code Execution** — Run code directly in the browser and see output instantly via Piston API
-- 🎉 **Test Case Validation** — Automatic check against expected outputs with confetti on passing
-- 🌐 **Multi-Language Support** — JavaScript, Python, and more
-- 📋 **Problem Bank** — Curated DSA problems with starter code per language
-- 🔄 **Session Management** — Isolated interview rooms with real-time sync
+</div>
 
 ---
 
-## 🛠️ Tech Stack
+## 📌 About
 
-### Frontend
-| Technology | Purpose |
-|---|---|
-| React 18 | UI framework |
-| Monaco Editor | VSCode-powered code editor |
-| Stream Video SDK | Live 1-on-1 video calls |
-| Stream Chat SDK | In-session real-time chat |
-| React Router DOM | Client-side routing |
-| Framer Motion | Animations |
-| React Resizable Panels | Draggable split-pane layout |
-| Canvas Confetti | Celebration on test pass |
-| React Hot Toast | Notifications |
-| Lucide React | Icons |
+Most "coding interview clones" stop at a shared text box. **NexInterview goes further**: it's a real-time system where video, chat, live collaborative code, code execution, and an AI reviewer all stay in sync across two participants in the same session — the kind of multi-service coordination problem that shows up in production real-time products, not just CRUD apps.
 
-### Backend
-| Technology | Purpose |
+---
+
+## ✨ What It Does
+
+- 🎥 **Live 1-on-1 video calls**, browser-native, low latency
+- 💬 **Real-time in-session chat**
+- 💻 **Collaborative code editor** — the actual Monaco engine that powers VSCode, synced live between both participants
+- ▶️ **Run code in-browser** and see real output instantly
+- 🧪 **Automatic test-case validation** against expected outputs
+- 🤖 **AI code review on demand** — correctness, bugs, time/space complexity, a better approach, missed edge cases, and a score out of 10
+- 🌐 **Multi-language support** (JavaScript, Python, more)
+- 📋 **Curated DSA problem bank** with per-language starter code
+
+---
+
+## 🛠️ How It's Built — Engineering Breakdown
+
+Rather than a flat dependency list, here's *what problem each piece of the stack solves*:
+
+| Challenge | Solved With | Why It Matters |
+|---|---|---|
+| Two people need to see & hear each other live | **Stream Video SDK** | Production-grade WebRTC infrastructure instead of hand-rolling signaling servers |
+| Both need to edit the *same* code in real time | **Monaco Editor + Socket.IO** | Monaco = the real VSCode editing engine; Socket.IO broadcasts every keystroke as an event, not a poll |
+| Candidate's code needs to actually run | **Piston API** | Sandboxed multi-language code execution without managing containers myself |
+| Feedback needs to be instant and structured, not a vague chatbot reply | **LLM API + custom prompt/response schema** | Forces the model to return a fixed shape: score, bugs, complexity, better approach — directly renderable in the UI |
+| Chat needs to work without extra socket plumbing | **Stream Chat SDK** | Reuses the same auth/token layer as video, avoiding a second real-time system |
+| UI needs to feel responsive under constant state changes | **React 18 + Framer Motion + resizable panels** | Split-pane layout that survives frequent re-renders from live code sync |
+
+**Stack summary:**
+
+`Frontend` → React 18 · Monaco Editor · Stream Video/Chat SDKs · React Router · Framer Motion
+`Backend` → Node.js · Express · Socket.IO · Stream Node SDK · Piston API · LLM integration
+
+---
+
+## 🏗️ Real-Time Architecture
+
+```mermaid
+sequenceDiagram
+    participant Interviewer
+    participant Backend as Express + Socket.IO
+    participant Stream as Stream Video/Chat
+    participant Candidate
+    participant AI as LLM API
+
+    Interviewer->>Backend: Create interview room
+    Backend->>Stream: Generate call + chat tokens
+    Candidate->>Backend: Join with call ID
+    Stream-->>Interviewer: Live video/audio
+    Stream-->>Candidate: Live video/audio
+    Interviewer->>Backend: Code change (Socket.IO)
+    Backend-->>Candidate: Broadcast code update
+    Candidate->>Backend: Request AI review
+    Backend->>AI: Send code + problem context
+    AI-->>Backend: Structured feedback (score, bugs, complexity)
+    Backend-->>Candidate: Render review panel
+```
+
+---
+
+## 🤖 AI Code Review
+
+Every review returns a consistent, structured object — not free-text:
+
+| Field | Description |
 |---|---|
-| Node.js + Express | HTTP server & REST API |
-| Socket.IO | Real-time code sync between participants |
-| Stream Node SDK | Generate user tokens for video & chat |
-| Piston API | Code execution engine |
-| AI/LLM API | Automated code review & feedback |
+| Score | Out of 10 |
+| Correctness | Does it solve the problem? |
+| Bugs | Identified issues |
+| Time Complexity | Big-O |
+| Space Complexity | Big-O |
+| Better Approach | Suggested optimization |
+| Edge Cases | What was missed |
 
 ---
 
@@ -62,61 +101,40 @@
 
 ```
 NexInterview/
-├── frontend/                  # React application
+├── frontend/
 │   ├── src/
-│   │   ├── pages/
-│   │   │   └── ProblemIdPage.jsx      # Main interview page
+│   │   ├── pages/ProblemIdPage.jsx      # Main interview room
 │   │   ├── components/
-│   │   │   ├── Navbar/                # Top navigation
-│   │   │   ├── CodeEditor/            # Monaco editor wrapper
-│   │   │   ├── ProblemDescription/    # Problem panel
-│   │   │   ├── OutputPanel/           # Code execution output
-│   │   │   └── CodeAnalyse/           # AI review panel
-│   │   ├── api/
-│   │   │   └── ai.js                  # AI review API calls
-│   │   ├── lib/
-│   │   │   ├── piston.js              # Code execution
-│   │   │   └── openrouter.js          # LLM API client
-│   │   ├── data/
-│   │   │   └── problems.js            # Problem bank with starter code
-│   │   └── App.jsx
+│   │   │   ├── CodeEditor/               # Monaco wrapper
+│   │   │   ├── ProblemDescription/
+│   │   │   ├── OutputPanel/               # Execution results
+│   │   │   └── CodeAnalyse/                # AI review panel
+│   │   ├── lib/piston.js                 # Code execution client
+│   │   ├── lib/openrouter.js             # LLM client
+│   │   └── data/problems.js              # Problem bank
 │   └── package.json
-│
-├── backend/                   # Node.js + Express server
-│   ├── controllers/
-│   │   └── aiController.js    # AI review logic & prompt
-│   ├── routes/                # REST API routes
-│   ├── index.js               # Server entry point
+├── backend/
+│   ├── controllers/aiController.js       # AI review prompt/logic
+│   ├── routes/                           # REST endpoints
+│   ├── index.js
 │   └── package.json
-│
-├── package.json               # Root — orchestrates both workspaces
-└── .gitignore
+└── package.json                          # Root workspace orchestration
 ```
 
 ---
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Node.js v18+
-- npm v9+
-
-### Installation
+**Prerequisites:** Node.js v18+, npm v9+, a [Stream](https://getstream.io/) account (video + chat API keys)
 
 ```bash
-# Clone the repository
 git clone https://github.com/Harsh-Kumar-Pandit/NexInterview.git
 cd NexInterview
-
-# Install all dependencies
 npm install --prefix backend
 npm install --prefix frontend
 ```
 
-### Environment Variables
-
-Create a `.env` file in the `/backend` directory:
-
+**`backend/.env`**
 ```env
 PORT=5000
 CLIENT_URL=http://localhost:5173
@@ -124,84 +142,27 @@ STREAM_API_KEY=your_stream_api_key
 STREAM_API_SECRET=your_stream_api_secret
 ```
 
-Create a `.env` file in the `/frontend` directory:
-
+**`frontend/.env`**
 ```env
 VITE_BACKEND_URL=http://localhost:5000
 VITE_STREAM_API_KEY=your_stream_api_key
 ```
 
-### Running in Development
-
+**Run in development:**
 ```bash
-# Start the backend server (port 5000)
-npm run start --prefix backend
-
-# In a new terminal — start the frontend dev server (port 5173)
-npm run dev --prefix frontend
+npm run start --prefix backend   # :5000
+npm run dev --prefix frontend    # :5173
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### Production Build
-
-```bash
-# Build frontend & start backend
-npm run build   # from root
-npm start       # from root
-```
-
-In production, the Express backend serves the compiled React frontend as static files.
-
----
-
-## 🤖 AI Code Review
-
-The AI review system analyzes candidate code and returns structured feedback:
-
-| Field | Description |
-|---|---|
-| **Score** | Interview score out of 10 |
-| **Correctness** | Whether the solution solves the problem |
-| **Bugs** | List of identified bugs |
-| **Time Complexity** | Big-O time analysis |
-| **Space Complexity** | Big-O space analysis |
-| **Better Approach** | Optimal solution suggestion |
-| **Edge Cases** | Missed edge cases |
-
----
-
-## 🔄 Real-Time Architecture
-
-```
-Interviewer joins room
-        ↓
-  Stream call created (via API)
-        ↓
-  Candidate joins with call ID
-        ↓
-  Stream handles video/audio
-        ↓
-  Stream Chat channel opened
-        ↓
-  Both edit code together
-  (code-change events via Socket.IO)
-```
-
----
-
-## 📸 Screenshots
-
-> Interview Room — Video call + collaborative code editor + AI analysis panel
+**Production:** `npm run build` (root) compiles the frontend; Express then serves it as static files via `npm start`.
 
 ---
 
 ## 🗺️ Roadmap
 
 - [ ] Interview recording & playback
-- [ ] Question bank with difficulty levels
+- [ ] Difficulty-tiered question bank
 - [ ] Whiteboard mode
-- [ ] In-session text chat
 - [ ] Interview timer
 - [ ] Interviewer dashboard with session history
 - [ ] Docker + CI/CD deployment
@@ -210,16 +171,9 @@ Interviewer joins room
 
 ## 👨‍💻 Author
 
-**Harsh Kumar Pandit**
-
-[![GitHub](https://img.shields.io/badge/GitHub-Harsh--Kumar--Pandit-181717?style=flat&logo=github)](https://github.com/Harsh-Kumar-Pandit)
-
----
+**Harsh Kumar Pandit** — B.Tech CSE, GGITS Jabalpur (RGPV)
+[GitHub](https://github.com/Harsh-Kumar-Pandit)
 
 ## 📄 License
 
-This project is licensed under the ISC License.
-
----
-
-<p align="center">Built with ❤️ for better technical interviews</p>
+ISC License
