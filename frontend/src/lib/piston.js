@@ -1,4 +1,4 @@
-const EXECUTION_API = "http://localhost:5000/api/code";
+import axiosInstance from "./axios";
 
 const LANGUAGE_IDS = {
   javascript: 63,
@@ -7,11 +7,15 @@ const LANGUAGE_IDS = {
 };
 
 /**
- * @param {string} language - programming language
- * @param {string} code - source code to executed
- * @returns {Promise<{success:boolean, output?:string, error?: string}>}
+ * Executes code on Judge0 CE via authenticated backend route /api/code/execute.
+ * Accepts optional sessionId/actionType/stdin for synchronized room execution and custom test cases.
  */
-export async function executeCode(language, code, runTests = true) {
+export async function executeCode(
+  language,
+  code,
+  runTests = true,
+  options = {}
+) {
   try {
     const languageId = LANGUAGE_IDS[language];
 
@@ -22,54 +26,51 @@ export async function executeCode(language, code, runTests = true) {
       };
     }
 
-    // Prepare the source code for execution: uncomment test-case lines only when runTests=true
     const preparedCode = runTests ? prepareCodeForExecution(language, code) : code;
 
-    const response = await fetch(`${EXECUTION_API}/execute`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        source_code: preparedCode,
-        language_id: languageId,
-        stdin: "",
-      }),
+    const response = await axiosInstance.post("/code/execute", {
+      source_code: preparedCode,
+      language_id: languageId,
+      stdin: options.stdin ?? "",
+      sessionId: options.sessionId || undefined,
+      language,
+      actionType: options.actionType || undefined,
     });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => null);
-      return {
-        success: false,
-        error: errorData?.error || `HTTP error! status: ${response.status}`,
-      };
-    }
-
-    const data = await response.json();
+    const data = response.data || {};
     const output = data.output || "";
     const stderr = data.error || "";
 
-    if (stderr) {
+    if (stderr || data.success === false) {
       return {
         success: false,
-        output: output,
-        error: stderr,
+        output,
+        error: stderr || "Execution failed",
+        executionTimeMs: data.executionTimeMs ?? null,
+        judgeTime: data.judgeTime ?? null,
+        judgeMemory: data.judgeMemory ?? null,
+        statusDescription: data.statusDescription ?? "",
       };
     }
 
     return {
       success: true,
       output: output || "No output",
+      executionTimeMs: data.executionTimeMs ?? null,
+      judgeTime: data.judgeTime ?? null,
+      judgeMemory: data.judgeMemory ?? null,
+      statusDescription: data.statusDescription ?? "Accepted",
     };
   } catch (error) {
+    const serverMsg = error.response?.data?.error || error.response?.data?.message;
     return {
       success: false,
-      error: `Failed to execute code: ${error.message}`,
+      error: serverMsg || `Failed to execute code: ${error.message}`,
     };
   }
 }
 
-function prepareCodeForExecution(language, code) {
+export function prepareCodeForExecution(language, code) {
   if (!code) return code;
 
   const lines = code.split(/\r?\n/);
@@ -81,7 +82,6 @@ function prepareCodeForExecution(language, code) {
       /^\s*\/\/\s*Test cases/i.test(l) ||
       /^\s*#\s*Test cases/i.test(l)
     ) {
-      // uncomment subsequent contiguous commented lines according to language
       let j = i + 1;
       for (; j < lines.length; j++) {
         const ln = lines[j];
@@ -90,7 +90,6 @@ function prepareCodeForExecution(language, code) {
             lines[j] = ln.replace(/^\s*\/\/\s?/, "");
             continue;
           }
-          // stop when a non-comment, non-empty line is reached
           if (/^\s*$/.test(ln)) continue;
           break;
         } else if (language === "python") {
@@ -100,21 +99,12 @@ function prepareCodeForExecution(language, code) {
           }
           if (/^\s*$/.test(ln)) continue;
           break;
-        } else {
-          // other languages: attempt to remove // prefix
-          if (/^\s*\/\//.test(ln)) {
-            lines[j] = ln.replace(/^\s*\/\/\s?/, "");
-            continue;
-          }
-          if (/^\s*$/.test(ln)) continue;
-          break;
         }
       }
-      break; // only process first occurrence
+      break;
     }
   }
 
-  // Additional pass: uncomment any commented test-call lines even without explicit marker
   for (let k = 0; k < lines.length; k++) {
     const ln = lines[k];
     if (language === "javascript") {
@@ -126,7 +116,10 @@ function prepareCodeForExecution(language, code) {
         lines[k] = ln.replace(/^\s*#\s?/, "");
       }
     } else if (language === "java") {
-      if (/^\s*\/\/\s*System\.out\.(println|print)\(/.test(ln) || /^\s*\/\/\s*System\.out\./.test(ln)) {
+      if (
+        /^\s*\/\/\s*System\.out\.(println|print)\(/.test(ln) ||
+        /^\s*\/\/\s*System\.out\./.test(ln)
+      ) {
         lines[k] = ln.replace(/^\s*\/\/\s?/, "");
       }
     }

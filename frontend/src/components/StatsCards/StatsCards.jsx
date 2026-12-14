@@ -15,14 +15,14 @@ function StatsCards({ activeSessionsCount, recentSessionsCount }) {
   };
   return (
     <div className="sc-grid">
-      {stats.map(({ key, label, cls, Icon }) => (
-        <article key={key} className={`sc-card ${cls}`}>
+      {stats.map((item) => (
+        <article key={item.key} className={`sc-card ${item.cls}`}>
           <div className="sc-head">
             <div>
-              <p className="sc-label">{label}</p>
-              <p className="sc-val">{values[key]}</p>
+              <p className="sc-label">{item.label}</p>
+              <p className="sc-val">{values[item.key]}</p>
             </div>
-            <div className="sc-icon"><Icon size={20} /></div>
+            <div className="sc-icon"><item.Icon size={20} /></div>
           </div>
         </article>
       ))}

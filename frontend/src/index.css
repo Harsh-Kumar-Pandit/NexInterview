@@ -1,5 +1,186 @@
 @import "tailwindcss";
 
-@plugin "daisyui"{
-    themes: all;
+@plugin "daisyui" {
+  themes: dark;
+}
+
+:root {
+  --nx-bg-main: #11110f;
+  --nx-bg-secondary: #151512;
+  --nx-bg-card: #1b1b18;
+  --nx-bg-elevated: #22221e;
+  --nx-border: #302f29;
+  --nx-border-subtle: #262520;
+
+  --nx-text-primary: #eae9e3;
+  --nx-text-secondary: #a09e95;
+  --nx-text-muted: #77766f;
+
+  --nx-accent-primary: #9a87e8;
+  --nx-accent-secondary: #c49a65;
+  --nx-success: #49b58a;
+  --nx-warning: #d5a64d;
+  --nx-error: #d66b6b;
+
+  --nx-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --nx-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--nx-bg-main);
+  color: var(--nx-text-primary);
+  font-family: var(--nx-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--nx-font-mono);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--nx-bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #302f29;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #424038;
+}
+
+/* Collaborative Monaco Remote Cursors & Selections */
+.nx-remote-cursor-host {
+  border-left: 2px solid #9a87e8 !important;
+  margin-left: -1px;
+}
+
+.nx-remote-cursor-participant {
+  border-left: 2px solid #c49a65 !important;
+  margin-left: -1px;
+}
+
+.nx-remote-selection-host {
+  background-color: rgba(154, 135, 232, 0.22) !important;
+}
+
+.nx-remote-selection-participant {
+  background-color: rgba(196, 154, 101, 0.22) !important;
+}
+
+.nx-remote-cursor-label-host::after {
+  content: attr(data-user);
+  position: absolute;
+  top: -16px;
+  left: 0;
+  background: #9a87e8;
+  color: #11110f;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.nx-remote-cursor-label-participant::after {
+  content: attr(data-user);
+  position: absolute;
+  top: -16px;
+  left: 0;
+  background: #c49a65;
+  color: #11110f;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.nx-remote-badge-host {
+  background: rgba(154, 135, 232, 0.22);
+  color: #d8cffc;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 3px;
+  margin-left: 2px;
+}
+
+.nx-remote-badge-participant {
+  background: rgba(196, 154, 101, 0.22);
+  color: #f3d7b3;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 3px;
+  margin-left: 2px;
+}
+
+/* Stream Video & Stream Chat Charcoal Integration */
+.str-video {
+  color: var(--nx-text-primary);
+  font-family: var(--nx-font-sans);
+}
+
+.nx-video-tile .str-video__participant-view {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background-color: var(--nx-bg-card) !important;
+  aspect-ratio: auto !important;
+}
+
+.nx-video-tile .str-video__video,
+.nx-video-tile video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+.nx-video-tile .str-video__video-placeholder {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.stream-chat-charcoal .str-chat {
+  --str-chat__background-color: #151512;
+  --str-chat__secondary-background-color: #1b1b18;
+  --str-chat__primary-color: #9a87e8;
+  --str-chat__active-primary-color: #9a87e8;
+  --str-chat__surface-color: #1b1b18;
+  --str-chat__secondary-surface-color: #22221e;
+  --str-chat__text-color: #eae9e3;
+  --str-chat__text-low-emphasis-color: #a09e95;
+  --str-chat__border-radius-md: 8px;
+  height: 100%;
+}
+
+.stream-chat-charcoal .str-chat__main-panel,
+.stream-chat-charcoal .str-chat__list {
+  background-color: #151512;
+}
+
+.stream-chat-charcoal .str-chat__message-input {
+  background-color: #1b1b18;
+  border-top: 1px solid #302f29;
 }

@@ -1,82 +1,88 @@
 import { Link } from "react-router";
-import "./Problemcard.css";
-
-function CodeIcon({ solved }) {
-  if (solved) {
-    return (
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-        <path d="M3 9.5L7 13.5L15 5" stroke="#34d399" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    );
-  }
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-      <polyline points="5,6 2,9 5,12" stroke="#818cf8" strokeWidth="1.5" strokeLinecap="round"/>
-      <polyline points="13,6 16,9 13,12" stroke="#818cf8" strokeWidth="1.5" strokeLinecap="round"/>
-      <line x1="11" y1="3" x2="7" y2="15" stroke="#a78bfa" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-  );
-}
+import { BookmarkIcon, CheckCircle2Icon, ChevronRightIcon, CircleDotIcon } from "lucide-react";
+import { DifficultyBadge, TopicTag } from "../ui/Badge";
 
 export default function ProblemCard({
   id,
   title,
-  difficulty = "medium",
-  tags = [],
-  description,
+  difficulty = "Easy",
+  topics = [],
+  companies = [],
   solved = false,
+  attempted = false,
+  bookmarked = false,
+  onToggleBookmark,
+  bookmarkDisabled = false,
 }) {
-  const descText =
-    typeof description === "string"
-      ? description
-      : description?.text ?? "";
-
   return (
-    <Link
-      to={`/problems/${id}`}
-      className={`pcard${solved ? " pcard--solved" : ""}`}
-    >
-      <div className="pcard-left">
-
-        <div className="pcard-icon">
-          <CodeIcon solved={solved} />
+    <div className="group bg-[#1B1B18] hover:bg-[#22221E] border border-[#302F29] rounded-xl px-4 py-3.5 transition-colors flex items-center justify-between gap-4">
+      <Link
+        to={`/problems/${id}`}
+        className="flex-1 min-w-0 flex items-center gap-3.5"
+      >
+        <div className="shrink-0">
+          {solved ? (
+            <CheckCircle2Icon className="w-4 h-4 text-[#49B58A]" aria-label="Solved" />
+          ) : attempted ? (
+            <CircleDotIcon className="w-4 h-4 text-[#D5A64D]" aria-label="Attempted" />
+          ) : (
+            <span className="block w-4 h-4 rounded-full border border-[#302F29]" aria-label="Unsolved" />
+          )}
         </div>
 
-        <div className="pcard-body">
-
-          <div className="pcard-title-row">
-            <span className="pcard-title">{title}</span>
-            <span className={`pcard-badge pcard-badge--${difficulty.toLowerCase()}`}>
-              {difficulty}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-sm font-medium text-[#EAE9E3] group-hover:text-white truncate">
+              {title}
             </span>
+            <DifficultyBadge difficulty={difficulty} />
           </div>
 
-          {tags.length > 0 && (
-            <div className="pcard-tags">
-              {tags.map((tag) => (
-                <span key={tag} className="pcard-tag">
-                  {tag}
+          {(topics.length > 0 || companies.length > 0) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {topics.map((topic) => (
+                <TopicTag key={topic}>{topic}</TopicTag>
+              ))}
+              {companies.slice(0, 3).map((company) => (
+                <span
+                  key={company}
+                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#22221E] text-[#C49A65] border border-[#302F29]"
+                >
+                  {company}
                 </span>
               ))}
             </div>
           )}
-
-          {descText && (
-            <p className="pcard-desc">{descText}</p>
-          )}
-
         </div>
-      </div>
+      </Link>
 
-      <div className="pcard-right">
-        {solved && (
-          <div className="pcard-solved-icon">✓</div>
-        )}
-        <div className="pcard-solve">
-          {solved ? "Solved" : "Solve"}
-          <span className="pcard-solve-arrow">›</span>
-        </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            onToggleBookmark?.(id);
+          }}
+          disabled={bookmarkDisabled}
+          aria-label={bookmarked ? "Remove bookmark" : "Bookmark problem"}
+          title={bookmarked ? "Remove bookmark" : "Bookmark problem"}
+          className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+            bookmarked
+              ? "bg-[#C49A65]/15 border-[#C49A65]/35 text-[#C49A65]"
+              : "bg-transparent border-transparent text-[#77766F] hover:text-[#EAE9E3] hover:bg-[#151512]"
+          }`}
+        >
+          <BookmarkIcon className={`w-4 h-4 ${bookmarked ? "fill-current" : ""}`} />
+        </button>
+
+        <Link
+          to={`/problems/${id}`}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#151512] border border-[#302F29] text-[#A09E95] group-hover:text-[#EAE9E3] group-hover:border-[#424038] transition-colors"
+        >
+          {solved ? "Review" : "Solve"}
+          <ChevronRightIcon className="w-3.5 h-3.5" />
+        </Link>
       </div>
-    </Link>
+    </div>
   );
 }

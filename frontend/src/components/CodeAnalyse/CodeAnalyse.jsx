@@ -1,468 +1,192 @@
-import { X, ShieldCheck, Bug, Zap, AlertTriangle, Trophy } from "lucide-react";
-
-const CIRCUMFERENCE = 150.8;
-
-const scoreInfo = (score) => {
-  if (score >= 7)
-    return {
-      color: "#639922",
-      bg: "#EAF3DE",
-      verdict: "Strong solution",
-      hint: "Great work! Minor improvements possible.",
-    };
-  if (score >= 4)
-    return {
-      color: "#EF9F27",
-      bg: "#FAEEDA",
-      verdict: "Getting there",
-      hint: "Correct approach but needs refinement.",
-    };
-  return {
-    color: "#E24B4A",
-    bg: "#FCEBEB",
-    verdict: "Needs work",
-    hint: "Focus on correctness first, then optimize.",
-  };
-};
+import {
+  AlertTriangleIcon,
+  BugIcon,
+  CheckCircle2Icon,
+  LayersIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  XIcon,
+  ZapIcon,
+} from "lucide-react";
+import { StatusBadge } from "../ui/Badge";
 
 const parseBullets = (val) => {
   if (!val) return [];
   if (Array.isArray(val)) return val.filter(Boolean);
-
-  const noneKeywords = [
-    "none found",
-    "no bugs",
-    "no issues",
-    "no edge",
-    "none",
-  ];
-  if (noneKeywords.some((k) => val.toLowerCase().trim().startsWith(k)))
+  const lower = val.toLowerCase().trim();
+  if (["none found", "no bugs", "no issues", "no edge", "none"].some((k) => lower.startsWith(k))) {
     return [];
-
+  }
   return val
     .split("\n")
     .map((line) => line.replace(/^[\s\-•*\d.]+/, "").trim())
     .filter((line) => line.length > 2);
 };
-const Badge = ({ label, color, bg }) => (
-  <span
-    style={{
-      fontSize: 10,
-      padding: "2px 8px",
-      borderRadius: 20,
-      fontWeight: 500,
-      background: bg,
-      color,
-      flexShrink: 0,
-    }}
-  >
-    {label}
-  </span>
-);
 
-const Card = ({
-  icon,
-  title,
-  badgeLabel,
-  badgeColor,
-  badgeBg,
-  accentColor,
-  accentBg,
-  children,
-}) => (
-  <div
-    style={{
-      borderRadius: 12,
-      border: "1px solid rgba(255,255,255,0.08)",
-      overflow: "hidden",
-      background: "rgba(255,255,255,0.03)",
-    }}
-  >
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        padding: "10px 14px",
-        borderBottom: "1px solid rgba(255,255,255,0.06)",
-        background: accentBg + "18",
-      }}
-    >
-      <div
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: 7,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: accentBg,
-          color: accentColor,
-          flexShrink: 0,
-        }}
-      >
-        {icon}
-      </div>
-      <span
-        style={{ fontSize: 13, fontWeight: 500, color: "#e4e4e7", flex: 1 }}
-      >
-        {title}
-      </span>
-      {badgeLabel && (
-        <Badge label={badgeLabel} color={badgeColor} bg={badgeBg} />
-      )}
-    </div>
-    <div style={{ padding: "12px 14px" }}>{children}</div>
-  </div>
-);
-
-const BulletList = ({ text }) => {
-  const items = parseBullets(text);
-  if (!items.length)
-    return <p style={{ fontSize: 13, color: "#71717a" }}>None found.</p>;
+function ReviewSection({ icon: IconComp, title, badge, children }) {
   return (
-    <ul
-      style={{
-        listStyle: "none",
-        display: "flex",
-        flexDirection: "column",
-        gap: 6,
-      }}
-    >
-      {items.map((item, i) => (
-        <li
-          key={i}
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "flex-start",
-            fontSize: 13,
-            color: "#a1a1aa",
-            lineHeight: 1.6,
-          }}
-        >
-          <span
-            style={{
-              width: 5,
-              height: 5,
-              borderRadius: "50%",
-              background: "#52525b",
-              marginTop: 7,
-              flexShrink: 0,
-              display: "block",
-            }}
-          />
-          {item}
+    <div className="rounded-xl bg-[#1B1B18] border border-[#302F29] overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-[#262520] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {IconComp && <IconComp className="w-3.5 h-3.5 text-[#9A87E8]" />}
+          <span className="text-xs font-semibold text-[#EAE9E3]">{title}</span>
+        </div>
+        {badge}
+      </div>
+      <div className="p-4 text-xs text-[#A09E95] leading-relaxed">{children}</div>
+    </div>
+  );
+}
+
+function BulletList({ text }) {
+  const items = parseBullets(text);
+  if (!items.length) {
+    return <p className="text-xs text-[#77766F]">None found.</p>;
+  }
+  return (
+    <ul className="space-y-1.5">
+      {items.map((item, idx) => (
+        <li key={idx} className="flex items-start gap-2 text-xs text-[#A09E95]">
+          <span className="w-1 h-1 rounded-full bg-[#77766F] mt-2 shrink-0" />
+          <span>{item}</span>
         </li>
       ))}
     </ul>
   );
-};
+}
 
-const CodeAnalyse = ({ review, onClose }) => {
+export default function CodeAnalyse({ review, onClose }) {
   if (!review) return null;
 
-  const data = typeof review === "string" ? { summary: review } : review;
-  const score = Math.min(10, Math.max(0, parseInt(data.score) || 0));
-  const { color, bg, verdict, hint } = scoreInfo(score);
-  const offset = CIRCUMFERENCE - (score / 10) * CIRCUMFERENCE;
+  const score = Math.min(10, Math.max(0, parseInt(review.score, 10) || 0));
+  const scoreColor =
+    score >= 7 ? "text-[#49B58A]" : score >= 4 ? "text-[#D5A64D]" : "text-[#D66B6B]";
+  const verdict =
+    score >= 7 ? "Strong solution" : score >= 4 ? "Solid foundation" : "Needs refinement";
 
-  const timeVal =
-    data.timeComplexity?.split("—")[0]?.trim() || data.timeComplexity || "—";
-  const timeDesc = data.timeComplexity?.split("—")[1]?.trim() || "";
-  const spaceVal =
-    data.spaceComplexity?.split("—")[0]?.trim() || data.spaceComplexity || "—";
-  const spaceDesc = data.spaceComplexity?.split("—")[1]?.trim() || "";
+  const bugCount = parseBullets(review.bugs).length;
+  const edgeCount = parseBullets(review.edgeCases).length;
 
-  const bugCount = parseBullets(data.bugs).length;
-  const edgeCount = parseBullets(data.edgeCases).length;
+  const textLower = (review.correctness || "").toLowerCase();
+  const appearsCorrect =
+    textLower.includes("correctly") ||
+    (textLower.includes("correct") &&
+      !textLower.includes("incorrect") &&
+      !textLower.includes("not correct") &&
+      !textLower.includes("does not"));
 
   return (
-    <div
-      style={{
-        height: "100%",
-        overflowY: "auto",
-        background: "#0d0f1e",
-        color: "#e4e4e7",
-        fontFamily: "Inter, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      {/* ── Header ── */}
-      <div
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 10,
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          padding: "16px 20px 14px",
-          background: "#0d0f1e",
-          borderBottom: "1px solid rgba(255,255,255,0.07)",
-        }}
-      >
-        <div>
-          <p style={{ fontSize: 15, fontWeight: 600, color: "#f4f4f5" }}>
-            AI Code Review
-          </p>
-          <p style={{ fontSize: 12, color: "#71717a", marginTop: 3 }}>
-            Smart analysis of your solution
-          </p>
+    <div className="h-full flex flex-col bg-[#151512] text-[#EAE9E3] overflow-hidden">
+      {/* Header */}
+      <div className="px-4 py-3.5 bg-[#1B1B18] border-b border-[#302F29] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2">
+          <SparklesIcon className="w-4 h-4 text-[#C49A65]" />
+          <div>
+            <h2 className="text-sm font-semibold text-[#EAE9E3]">AI Code Review</h2>
+            <p className="text-[11px] text-[#77766F]">
+              Gemini evaluation · Verify correctness via Judge0 tests
+            </p>
+          </div>
         </div>
-        <button
-          onClick={onClose}
-          style={{
-            width: 28,
-            height: 28,
-            borderRadius: 8,
-            border: "1px solid rgba(255,255,255,0.1)",
-            background: "transparent",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#71717a",
-            fontSize: 14,
-          }}
-        >
-          <X size={14} />
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg bg-[#151512] border border-[#302F29] text-[#A09E95] hover:text-[#EAE9E3] cursor-pointer"
+            aria-label="Close AI review"
+          >
+            <XIcon className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      <div
-        style={{
-          padding: "16px 16px 20px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-        }}
-      >
-        {/* ── Score Block ── */}
-        <div
-          style={{
-            background: "rgba(255,255,255,0.04)",
-            borderRadius: 14,
-            border: "1px solid rgba(255,255,255,0.07)",
-            padding: "16px 18px",
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-          }}
-        >
-          <div
-            style={{
-              width: 60,
-              height: 60,
-              position: "relative",
-              flexShrink: 0,
-            }}
-          >
-            <svg
-              width="60"
-              height="60"
-              viewBox="0 0 60 60"
-              style={{ transform: "rotate(-90deg)" }}
-            >
-              <circle
-                cx="30"
-                cy="30"
-                r="26"
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="4"
-              />
-              <circle
-                cx="30"
-                cy="30"
-                r="26"
-                fill="none"
-                stroke={color}
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray={CIRCUMFERENCE}
-                strokeDashoffset={offset}
-                style={{ transition: "stroke-dashoffset 0.8s ease" }}
-              />
-            </svg>
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 13,
-                fontWeight: 600,
-                color,
-              }}
-            >
-              {score}/10
-            </div>
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 18, fontWeight: 600, color }}>{verdict}</p>
-            <p
-              style={{
-                fontSize: 12,
-                color: "#71717a",
-                marginTop: 5,
-                lineHeight: 1.55,
-              }}
-            >
-              {hint}
+      {/* Body */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {/* Score */}
+        <div className="rounded-xl bg-[#1B1B18] border border-[#302F29] p-4 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#77766F]">
+              Review Score
             </p>
+            <p className={`text-base font-semibold mt-0.5 ${scoreColor}`}>{verdict}</p>
           </div>
-          <Trophy
-            size={22}
-            color={color}
-            style={{ flexShrink: 0, opacity: 0.7 }}
-          />
+          <div className={`text-2xl font-mono font-semibold ${scoreColor}`}>
+            {score}/10
+          </div>
         </div>
 
-        {/* ── Complexity Row ── */}
-        <div
-          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}
-        >
-          {[
-            ["Time", timeVal, timeDesc],
-            ["Space", spaceVal, spaceDesc],
-          ].map(([label, val, desc]) => (
-            <div
-              key={label}
-              style={{
-                background: "rgba(255,255,255,0.04)",
-                borderRadius: 12,
-                border: "1px solid rgba(255,255,255,0.07)",
-                padding: "12px 14px",
-              }}
-            >
-              <p
-                style={{
-                  fontSize: 10,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.07em",
-                  color: "#52525b",
-                  marginBottom: 5,
-                }}
-              >
-                {label} complexity
-              </p>
-              <p
-                style={{
-                  fontSize: 15,
-                  fontWeight: 600,
-                  fontFamily: "monospace",
-                  color: "#f4f4f5",
-                }}
-              >
-                {val}
-              </p>
-              {desc && (
-                <p
-                  style={{
-                    fontSize: 11,
-                    color: "#71717a",
-                    marginTop: 4,
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {desc}
-                </p>
-              )}
-            </div>
-          ))}
+        {/* Complexity Grid */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-[#1B1B18] border border-[#302F29] p-3.5">
+            <p className="text-[10px] uppercase tracking-wider text-[#77766F]">
+              Time Complexity
+            </p>
+            <p className="text-xs font-mono text-[#EAE9E3] mt-1 leading-relaxed">
+              {review.timeComplexity || "—"}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#1B1B18] border border-[#302F29] p-3.5">
+            <p className="text-[10px] uppercase tracking-wider text-[#77766F]">
+              Space Complexity
+            </p>
+            <p className="text-xs font-mono text-[#EAE9E3] mt-1 leading-relaxed">
+              {review.spaceComplexity || "—"}
+            </p>
+          </div>
         </div>
 
-        {/* ── Correctness ── */}
-        {(() => {
-          const text = data.correctness?.toLowerCase() || "";
-          const isCorrect =
-            text.includes("correctly") ||
-            (text.includes("correct") &&
-              !text.includes("incorrect") &&
-              !text.includes("not correct") &&
-              !text.includes("does not"));
-
-          return (
-            <Card
-              icon={<ShieldCheck size={14} />}
-              title="Correctness"
-              badgeLabel={isCorrect ? "Correct" : "Incorrect"}
-              badgeColor={isCorrect ? "#3B6D11" : "#A32D2D"}
-              badgeBg={isCorrect ? "#EAF3DE" : "#FCEBEB"}
-              accentColor="#3B6D11"
-              accentBg="#EAF3DE"
-            >
-              <p style={{ fontSize: 13, color: "#a1a1aa", lineHeight: 1.7 }}>
-                {data.correctness || "No data."}
-              </p>
-            </Card>
-          );
-        })()}
-        {/* ── Bugs ── */}
-        <Card
-          icon={<Bug size={14} />}
-          title="Bugs found"
-          badgeLabel={
-            bugCount > 0
-              ? `${bugCount} issue${bugCount > 1 ? "s" : ""}`
-              : "Clean"
+        <ReviewSection
+          icon={ShieldCheckIcon}
+          title="Correctness"
+          badge={
+            <StatusBadge variant={appearsCorrect ? "success" : "warning"}>
+              {appearsCorrect ? "Looks sound" : "Review closely"}
+            </StatusBadge>
           }
-          badgeColor={bugCount > 0 ? "#A32D2D" : "#3B6D11"}
-          badgeBg={bugCount > 0 ? "#FCEBEB" : "#EAF3DE"}
-          accentColor="#A32D2D"
-          accentBg="#FCEBEB"
         >
-          <BulletList text={data.bugs} />
-        </Card>
+          {review.correctness || "No correctness notes provided."}
+        </ReviewSection>
 
-        {/* ── Better Approach ── */}
-        <Card
-          icon={<Zap size={14} />}
-          title="Better approach"
-          accentColor="#185FA5"
-          accentBg="#E6F1FB"
-        >
-          <p style={{ fontSize: 13, color: "#a1a1aa", lineHeight: 1.7 }}>
-            {data.betterApproach || "Your approach looks optimal."}
-          </p>
-        </Card>
+        {review.codeQuality && (
+          <ReviewSection icon={LayersIcon} title="Code Quality">
+            {review.codeQuality}
+          </ReviewSection>
+        )}
 
-        {/* ── Edge Cases ── */}
-        <Card
-          icon={<AlertTriangle size={14} />}
-          title="Edge cases missed"
-          badgeLabel={
-            edgeCount > 0
-              ? `${edgeCount} case${edgeCount > 1 ? "s" : ""}`
-              : null
+        <ReviewSection
+          icon={BugIcon}
+          title="Bugs"
+          badge={
+            <StatusBadge variant={bugCount > 0 ? "error" : "success"}>
+              {bugCount > 0 ? `${bugCount} found` : "Clean"}
+            </StatusBadge>
           }
-          badgeColor="#854F0B"
-          badgeBg="#FAEEDA"
-          accentColor="#854F0B"
-          accentBg="#FAEEDA"
         >
-          <BulletList text={data.edgeCases} />
-        </Card>
+          <BulletList text={review.bugs} />
+        </ReviewSection>
 
-        {/* ── Summary (if exists) ── */}
-        {data.summary && (
-          <Card
-            icon={<Zap size={14} />}
-            title="Summary"
-            accentColor="#534AB7"
-            accentBg="#EEEDFE"
-          >
-            <p style={{ fontSize: 13, color: "#a1a1aa", lineHeight: 1.7 }}>
-              {data.summary}
-            </p>
-          </Card>
+        <ReviewSection icon={ZapIcon} title="Optimization & Better Approach">
+          {review.betterApproach || "Current approach looks optimal."}
+        </ReviewSection>
+
+        <ReviewSection
+          icon={AlertTriangleIcon}
+          title="Edge Cases"
+          badge={
+            edgeCount > 0 ? (
+              <StatusBadge variant="warning">{edgeCount} noted</StatusBadge>
+            ) : null
+          }
+        >
+          <BulletList text={review.edgeCases} />
+        </ReviewSection>
+
+        {review.suggestions && (
+          <ReviewSection icon={CheckCircle2Icon} title="Improvement Suggestions">
+            <BulletList text={review.suggestions} />
+          </ReviewSection>
         )}
       </div>
     </div>
   );
-};
-
-export default CodeAnalyse;
+}

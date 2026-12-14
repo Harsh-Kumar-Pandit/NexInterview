@@ -1,36 +1,93 @@
-import React from "react";
 import Editor from "@monaco-editor/react";
-import { Loader2Icon, PlayIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  CheckCircle2Icon,
+  Loader2Icon,
+  PlayIcon,
+  RotateCcwIcon,
+  SendIcon,
+  SparklesIcon,
+} from "lucide-react";
 import { LANGUAGE_CONFIG } from "../../data/problems";
+import { Button } from "../ui/Button";
 
-const CodeEditor = ({
+function SaveIndicator({ status, onRetry }) {
+  if (!status || status === "idle") return null;
+
+  if (status === "saving") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[11px] text-[#A09E95]">
+        <Loader2Icon className="w-3 h-3 animate-spin" />
+        Saving...
+      </span>
+    );
+  }
+  if (status === "dirty") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[11px] text-[#D5A64D]">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#D5A64D]" />
+        Unsaved
+      </span>
+    );
+  }
+  if (status === "saved") {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] text-[#49B58A]">
+        <CheckCircle2Icon className="w-3 h-3" />
+        Saved
+      </span>
+    );
+  }
+  if (status === "error") {
+    return (
+      <button
+        type="button"
+        onClick={onRetry}
+        className="inline-flex items-center gap-1 text-[11px] text-[#D66B6B] hover:underline cursor-pointer"
+        title="Click to retry saving draft"
+      >
+        <AlertCircleIcon className="w-3 h-3" />
+        Save failed (retry)
+      </button>
+    );
+  }
+  return null;
+}
+
+export default function CodeEditor({
   code,
   selectedLanguage,
   isRunning,
+  isSubmitting = false,
   onCodeChange,
   onLanguageChange,
   onRunCode,
-  isAnalyzing,
+  onSubmitCode,
+  isAnalyzing = false,
   onAnalyzeCode,
-  showAnalyzeButton,
+  showAnalyzeButton = false,
+  showSubmitButton = false,
   onResetCode,
-}) => {
+  saveStatus,
+  onRetrySave,
+  editorTheme = "vs-dark",
+  fontSize = 14,
+  collaborative = false,
+  onEditorMount,
+  typingText = "",
+  readOnly = false,
+}) {
   return (
-    <div className="h-full bg-[#0d0f1e] flex flex-col">
-
-      {/* HEADER */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-indigo-500/10">
+    <div className="h-full bg-[#11110F] flex flex-col overflow-hidden">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#1B1B18] border-b border-[#302F29] shrink-0">
         <div className="flex items-center gap-3">
-          <img
-            src={LANGUAGE_CONFIG[selectedLanguage].icon}
-            alt={LANGUAGE_CONFIG[selectedLanguage].name}
-            className="size-5"
-          />
-
           <select
-            className="bg-[#15172b] text-sm px-2 py-1 rounded border border-white/10"
+            className="h-8 px-2.5 rounded-lg bg-[#151512] border border-[#302F29] text-xs font-medium text-[#EAE9E3] focus:outline-none focus:border-[#9A87E8]"
             value={selectedLanguage}
             onChange={onLanguageChange}
+            disabled={readOnly}
+            aria-label="Select programming language"
           >
             {Object.entries(LANGUAGE_CONFIG).map(([key, lang]) => (
               <option key={key} value={key}>
@@ -38,147 +95,128 @@ const CodeEditor = ({
               </option>
             ))}
           </select>
+
+          <SaveIndicator status={saveStatus} onRetry={onRetrySave} />
+
+          {typingText && (
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-[#C49A65] font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C49A65] animate-pulse" />
+              {typingText}
+            </span>
+          )}
         </div>
-        {showAnalyzeButton && (
-<button
-  onClick={onAnalyzeCode}
-  disabled={isAnalyzing}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-    padding: "7px 14px",
-    borderRadius: 8,
-    border: "1px solid rgba(139,92,246,0.4)",
-    background: isAnalyzing 
-      ? "rgba(139,92,246,0.1)" 
-      : "rgba(139,92,246,0.15)",
-    color: isAnalyzing ? "#7c6faa" : "#a78bfa",
-    fontSize: 13,
-    fontWeight: 500,
-    cursor: isAnalyzing ? "not-allowed" : "pointer",
-    transition: "all 0.2s",
-    whiteSpace: "nowrap",
-    opacity: isAnalyzing ? 0.7 : 1,
-  }}
-  onMouseEnter={e => {
-    if (!isAnalyzing) {
-      e.currentTarget.style.background = "rgba(139,92,246,0.25)";
-      e.currentTarget.style.borderColor = "rgba(139,92,246,0.6)";
-    }
-  }}
-  onMouseLeave={e => {
-    e.currentTarget.style.background = "rgba(139,92,246,0.15)";
-    e.currentTarget.style.borderColor = "rgba(139,92,246,0.4)";
-  }}
->
-  {isAnalyzing ? (
-    <>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-        style={{ animation: "spin 1s linear infinite" }}>
-        <circle cx="12" cy="12" r="10" stroke="currentColor" 
-          strokeWidth="3" strokeDasharray="40" strokeDashoffset="10"/>
-      </svg>
-      Analyzing...
-    </>
-  ) : (
-    <>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
-      </svg>
-      AI Analyze
-    </>
-  )}
 
-  <style>{`
-    @keyframes spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-  `}</style>
-</button>)}
+        <div className="flex flex-wrap items-center gap-2">
+          {showAnalyzeButton && (
+            <Button
+              type="button"
+              variant="gold"
+              size="sm"
+              onClick={onAnalyzeCode}
+              disabled={isAnalyzing || isRunning || isSubmitting}
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2Icon className="w-3.5 h-3.5 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <SparklesIcon className="w-3.5 h-3.5" />
+                  AI Analyze
+                </>
+              )}
+            </Button>
+          )}
 
-<button
-  onClick={onResetCode}
-  className="group relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium 
-  text-indigo-300 border border-indigo-500/20 
-  bg-gradient-to-r from-indigo-500/10 to-purple-500/10
-  backdrop-blur-md
-  transition-all duration-300
-  hover:from-indigo-500/20 hover:to-purple-500/20
-  hover:border-indigo-400/40
-  hover:shadow-[0_0_12px_rgba(139,92,246,0.3)]
-  active:scale-95"
->
-  {/* Glow effect */}
-  <span className="absolute inset-0 rounded-lg opacity-0 group-hover:opacity-100 transition duration-300 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 blur-md"></span>
+          {onResetCode && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onResetCode}
+              disabled={isRunning || isSubmitting || readOnly}
+              title="Reset editor to starter code"
+            >
+              <RotateCcwIcon className="w-3.5 h-3.5" />
+              Reset
+            </Button>
+          )}
 
-  {/* Icon */}
-  <svg
-    className="w-4 h-4 transition-transform duration-300 group-hover:rotate-180"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    viewBox="0 0 24 24"
-  >
-    <path d="M4 4v6h6M20 20v-6h-6" />
-    <path d="M20 9a8 8 0 00-14-3M4 15a8 8 0 0014 3" />
-  </svg>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onRunCode}
+            disabled={isRunning || isSubmitting}
+          >
+            {isRunning ? (
+              <>
+                <Loader2Icon className="w-3.5 h-3.5 animate-spin" />
+                Running...
+              </>
+            ) : (
+              <>
+                <PlayIcon className="w-3.5 h-3.5" />
+                Run
+              </>
+            )}
+          </Button>
 
-  {/* Text */}
-  <span className="relative z-10">Reset</span>
-</button>
-
-        <button
-  onClick={onRunCode}
-  disabled={isRunning}
-  className="group relative flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium 
-  text-white overflow-hidden
-  bg-gradient-to-r from-indigo-600 to-purple-600
-  transition-all duration-300
-  hover:from-indigo-500 hover:to-purple-500
-  hover:shadow-[0_0_18px_rgba(99,102,241,0.5)]
-  active:scale-95
-  disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-none"
->
-  {/* animated glow layer */}
-  <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition duration-300 bg-gradient-to-r from-indigo-500 to-purple-500 blur-md"></span>
-
-  {/* content */}
-  <span className="relative flex items-center gap-2 z-10">
-    {isRunning ? (
-      <>
-        <Loader2Icon className="size-4 animate-spin" />
-        Running...
-      </>
-    ) : (
-      <>
-        <PlayIcon className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
-        Run
-      </>
-    )}
-  </span>
-</button>
+          {showSubmitButton && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onSubmitCode}
+              disabled={isRunning || isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2Icon className="w-3.5 h-3.5 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <SendIcon className="w-3.5 h-3.5" />
+                  Submit
+                </>
+              )}
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* EDITOR */}
-      <div className="flex-1">
+      {/* Monaco Editor */}
+      <div className="flex-1 min-h-0">
         <Editor
           height="100%"
-          language={LANGUAGE_CONFIG[selectedLanguage].monacoLang}
-          value={code}
-          onChange={(value) => onCodeChange(value || "")}
-          theme="vs-dark"
+          language={LANGUAGE_CONFIG[selectedLanguage]?.monacoLang || "javascript"}
+          {...(collaborative ? {} : { value: code })}
+          onChange={
+            collaborative ? undefined : (value) => onCodeChange?.(value ?? "")
+          }
+          onMount={(editor, monaco) => {
+            onEditorMount?.(editor, monaco);
+          }}
+          theme={editorTheme}
+          loading={
+            <div className="h-full flex items-center justify-center bg-[#11110F] text-xs text-[#77766F]">
+              Loading editor...
+            </div>
+          }
           options={{
-            fontSize: 14,
+            fontSize,
+            fontFamily: "JetBrains Mono, ui-monospace, monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             automaticLayout: true,
+            padding: { top: 12 },
+            tabSize: 2,
+            readOnly,
           }}
         />
       </div>
     </div>
   );
-};
-
-export default CodeEditor;
+}

@@ -1,6 +1,5 @@
 import { useUser, useClerk } from "@clerk/react";
 import { Link, useNavigate } from "react-router";
-import { useEffect, useRef } from "react";
 import HeroIllustration from "./HeroIllustration";
 import "./style.css";
 
@@ -11,7 +10,7 @@ const navigate = useNavigate();
 
 const handleStartInterview = () => {
   if (isSignedIn) {
-    navigate("/interview");
+    navigate("/sessions");
   } else {
     openSignIn(); // opens Clerk modal
   }

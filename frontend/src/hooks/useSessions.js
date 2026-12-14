@@ -1,65 +1,142 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { sessionApi } from "../api/sessions";
 
 export const useCreateSession = () => {
-  const result = useMutation({
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationKey: ["createSession"],
     mutationFn: sessionApi.createSession,
-    onSuccess: () => toast.success("Session created successfully!"),
-    onError: (error) => toast.error(error.response?.data?.message || "Failed to create room"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["activeSessions"] });
+      queryClient.invalidateQueries({ queryKey: ["mySessions"] });
+      toast.success("Interview session created");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Failed to create session"),
   });
-
-  return result;
 };
 
-export const useActiveSessions = () => {
-  const result = useQuery({
+export const useActiveSessions = () =>
+  useQuery({
     queryKey: ["activeSessions"],
     queryFn: sessionApi.getActiveSessions,
+    refetchInterval: 15_000,
   });
 
-  return result;
-};
+export const useMySessions = () =>
+  useQuery({
+    queryKey: ["mySessions"],
+    queryFn: sessionApi.getMySessions,
+  });
 
-export const useMyRecentSessions = () => {
-  const result = useQuery({
+export const useMyRecentSessions = () =>
+  useQuery({
     queryKey: ["myRecentSessions"],
     queryFn: sessionApi.getMyRecentSessions,
   });
 
-  return result;
-};
-
-export const useSessionById = (id) => {
-  const result = useQuery({
-    queryKey: ["session", id],
-    queryFn: () => sessionApi.getSessionById(id),
-    enabled: !!id,
-    refetchInterval: 5000, // refetch every 5 seconds to detect session status changes
+export const useMyInvitations = (enabled = true) =>
+  useQuery({
+    queryKey: ["myInvitations"],
+    queryFn: sessionApi.getMyInvitations,
+    enabled,
+    refetchInterval: 20_000,
   });
 
-  return result;
+export const useAcceptInvitation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sessionApi.acceptInvitation,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["myInvitations"] });
+      queryClient.invalidateQueries({ queryKey: ["mySessions"] });
+      toast.success("Invitation accepted");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Could not accept invitation"),
+  });
 };
+
+export const useRejectInvitation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sessionApi.rejectInvitation,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["myInvitations"] });
+      toast.success("Invitation declined");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Could not decline invitation"),
+  });
+};
+
+export const useSessionById = (id, inviteCode = "") =>
+  useQuery({
+    queryKey: ["session", id, inviteCode],
+    queryFn: () => sessionApi.getSessionById(id, inviteCode),
+    enabled: Boolean(id),
+    retry: 1,
+  });
 
 export const useJoinSession = () => {
-  const result = useMutation({
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationKey: ["joinSession"],
-    mutationFn: sessionApi.joinSession,
-    onSuccess: () => toast.success("Joined session successfully!"),
-    onError: (error) => toast.error(error.response?.data?.message || "Failed to join session"),
+    mutationFn: ({ id, inviteCode }) => sessionApi.joinSession(id, inviteCode),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["activeSessions"] });
+      queryClient.invalidateQueries({ queryKey: ["mySessions"] });
+      toast.success("Joined session");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Failed to join session"),
   });
+};
 
-  return result;
+export const useStartSession = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ["startSession"],
+    mutationFn: sessionApi.startSession,
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: ["session", id] });
+      queryClient.invalidateQueries({ queryKey: ["activeSessions"] });
+      toast.success("Interview started");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Failed to start session"),
+  });
 };
 
 export const useEndSession = () => {
-  const result = useMutation({
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationKey: ["endSession"],
     mutationFn: sessionApi.endSession,
-    onSuccess: () => toast.success("Session ended successfully!"),
-    onError: (error) => toast.error(error.response?.data?.message || "Failed to end session"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["activeSessions"] });
+      queryClient.invalidateQueries({ queryKey: ["mySessions"] });
+      queryClient.invalidateQueries({ queryKey: ["myRecentSessions"] });
+      queryClient.invalidateQueries({ queryKey: ["practiceProgress"] });
+      toast.success("Session ended");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Failed to end session"),
   });
+};
 
-  return result;
+export const useCancelSession = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ["cancelSession"],
+    mutationFn: sessionApi.cancelSession,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["activeSessions"] });
+      queryClient.invalidateQueries({ queryKey: ["mySessions"] });
+      toast.success("Session cancelled");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Failed to cancel session"),
+  });
 };
