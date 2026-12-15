@@ -1163,7 +1163,7 @@ export const PROBLEMS_PART_1 = [
       },
     ],
     hiddenCases: [
-      { input: 's = "a", t = "aa"', output: "", jsCall: 'JSON.stringify(minWindow("a", "aa"))', pyCall: 'json.dumps(minWindow("a", "aa"))', javaCall: '"\\"" + minWindow("a", "aa") + "\\""' },
+      { input: 's = "a", t = "aa"', output: '""', jsCall: 'JSON.stringify(minWindow("a", "aa"))', pyCall: 'json.dumps(minWindow("a", "aa"))', javaCall: '"\\"" + minWindow("a", "aa") + "\\""' },
       { input: 's = "aaflslflsldkalskaaa", t = "aaa"', output: "aaa", jsCall: 'minWindow("aaflslflsldkalskaaa", "aaa")', pyCall: 'minWindow("aaflslflsldkalskaaa", "aaa")', javaCall: 'minWindow("aaflslflsldkalskaaa", "aaa")' },
       { input: 's = "cabwefgewcwaefgcf", t = "cae"', output: "cwae", jsCall: 'minWindow("cabwefgewcwaefgcf", "cae")', pyCall: 'minWindow("cabwefgewcwaefgcf", "cae")', javaCall: 'minWindow("cabwefgewcwaefgcf", "cae")' },
     ],

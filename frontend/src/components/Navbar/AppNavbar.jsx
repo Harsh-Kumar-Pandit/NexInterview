@@ -35,6 +35,15 @@ export default function AppNavbar() {
   const isNavActive = (prefixes) =>
     prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+  const goToHero = (event) => {
+    setMobileOpen(false);
+    const hero = document.getElementById("hero");
+    if (hero) {
+      event.preventDefault();
+      hero.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
     <header className="sticky top-0 z-40 h-16 bg-[#11110F]/95 backdrop-blur-sm border-b border-[#302F29]">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
@@ -63,11 +72,11 @@ export default function AppNavbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1.5 ${
-                  active
+                onClick={item.to === "/#hero" ? goToHero : undefined}
+                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1.5 ${active
                     ? "bg-[#22221E] text-[#EAE9E3] border border-[#302F29]"
                     : "text-[#A09E95] hover:text-[#EAE9E3] hover:bg-[#1B1B18]"
-                }`}
+                  }`}
               >
                 {item.label}
                 {item.to === "/sessions" && pendingCount > 0 && (
@@ -99,11 +108,10 @@ export default function AppNavbar() {
 
               <Link
                 to="/dashboard"
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                  pathname === "/dashboard"
+                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${pathname === "/dashboard"
                     ? "bg-[#9A87E8]/15 text-[#9A87E8] border-[#9A87E8]/35"
                     : "bg-[#1B1B18] text-[#A09E95] hover:text-[#EAE9E3] border-[#302F29]"
-                }`}
+                  }`}
               >
                 <LayoutDashboardIcon className="w-3.5 h-3.5" />
                 Dashboard
@@ -190,12 +198,11 @@ export default function AppNavbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={`block px-3 py-2 rounded-lg text-sm font-medium ${
-                  active
+                onClick={item.to === "/#hero" ? goToHero : () => setMobileOpen(false)}
+                className={`block px-3 py-2 rounded-lg text-sm font-medium ${active
                     ? "bg-[#22221E] text-[#EAE9E3] border border-[#302F29]"
                     : "text-[#A09E95] hover:text-[#EAE9E3] hover:bg-[#1B1B18]"
-                }`}
+                  }`}
               >
                 {item.label}
                 {item.to === "/sessions" && pendingCount > 0 ? ` (${pendingCount})` : ""}

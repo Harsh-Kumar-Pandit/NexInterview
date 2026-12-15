@@ -196,7 +196,10 @@ function normStrList(arr) {
   return [...arr].sort();
 }
 function normBoards(arr) {
-  return [...arr].sort((a, b) => a.join("|").localeCompare(b.join("|")));
+  return [...arr].sort((a, b) => {
+    const sa = a.join("|"), sb = b.join("|");
+    return sa < sb ? -1 : sa > sb ? 1 : 0;
+  });
 }
 `,
 };

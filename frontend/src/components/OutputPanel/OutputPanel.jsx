@@ -30,13 +30,17 @@ export default function OutputPanel({
             {output.testsPassed === true && (
               <StatusBadge variant="success">
                 <CheckCircle2Icon className="w-3 h-3" />
-                Sample tests passed
+                {output.hiddenTotal > 0
+                  ? `All tests passed (${output.publicPassed}/${output.publicTotal} public, ${output.hiddenPassed}/${output.hiddenTotal} hidden)`
+                  : "Sample tests passed"}
               </StatusBadge>
             )}
             {output.testsPassed === false && !output.error && (
               <StatusBadge variant="warning">
                 <XCircleIcon className="w-3 h-3" />
-                Output mismatch
+                {output.hiddenTotal > 0
+                  ? `${output.publicPassed}/${output.publicTotal} public · ${output.hiddenPassed}/${output.hiddenTotal} hidden`
+                  : "Output mismatch"}
               </StatusBadge>
             )}
             {output.error && (
@@ -60,7 +64,7 @@ export default function OutputPanel({
         {busy ? (
           <div className="text-xs font-mono text-[#D5A64D]">
             {isSubmitting
-              ? "Submitting and validating against sample test cases via Judge0..."
+              ? "Submitting and validating against public & hidden test cases via Judge0..."
               : "Running code via Judge0..."}
           </div>
         ) : !output ? (
@@ -106,11 +110,63 @@ export default function OutputPanel({
               </div>
             )}
 
+            {Array.isArray(output.publicResults) && output.publicResults.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#77766F]">
+                  Public Test Breakdown
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {output.publicResults.map((tc) => (
+                    <div
+                      key={tc.index}
+                      className={`rounded-lg border p-2.5 text-xs font-mono space-y-1 ${
+                        tc.passed
+                          ? "bg-[#49B58A]/5 border-[#49B58A]/30"
+                          : "bg-[#D66B6B]/5 border-[#D66B6B]/30"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-sans font-medium">
+                        <span className={tc.passed ? "text-[#49B58A]" : "text-[#D66B6B]"}>
+                          Case #{tc.index} · {tc.passed ? "Passed" : "Failed"}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[#A09E95] truncate" title={tc.input}>
+                        In: {tc.input}
+                      </div>
+                      <div className="text-[11px] text-[#77766F]">
+                        Expected: <span className="text-[#EAE9E3]">{tc.expectedOutput}</span>
+                      </div>
+                      {!tc.passed && (
+                        <div className="text-[11px] text-[#D66B6B]">
+                          Actual: {tc.actualOutput || "(empty)"}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {output.hiddenTotal > 0 && output.firstFailedHiddenIndex != null && !output.error && (
+              <div className="rounded-lg bg-[#D5A64D]/10 border border-[#D5A64D]/30 p-3 text-xs text-[#EAE9E3]">
+                Hidden test suite: passed{" "}
+                <span className="font-mono font-semibold text-[#D5A64D]">
+                  {output.hiddenPassed}/{output.hiddenTotal}
+                </span>
+                . First failure occurred at hidden test #{output.firstFailedHiddenIndex} (hidden
+                cases remain private on the server).
+              </div>
+            )}
+
             {(output.judgeTime || output.judgeMemory) && (
               <div className="text-[11px] font-mono text-[#77766F] flex items-center gap-4">
                 {output.judgeTime && <span>CPU time: {output.judgeTime}s</span>}
                 {output.judgeMemory && <span>Memory: {output.judgeMemory} KB</span>}
-                <span>Note: Validated against sample test cases</span>
+                <span>
+                  {output.hiddenTotal > 0
+                    ? `Validated ${output.publicTotal} public + ${output.hiddenTotal} hidden cases`
+                    : "Note: Validated against sample test cases"}
+                </span>
               </div>
             )}
           </>

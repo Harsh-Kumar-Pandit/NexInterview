@@ -1,0 +1,201 @@
+.auth-page {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  overflow-y: hidden;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% -10%, rgba(154, 135, 232, 0.14), transparent 55%),
+    #11110f;
+  color: #eae9e3;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-page__header {
+  height: 64px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #302f29;
+  background: rgba(17, 17, 15, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.auth-page__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.auth-page__brand-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #eae9e3;
+}
+
+.auth-page__close {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #4a4943;
+  background: #1b1b18;
+  color: #eae9e3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.auth-page__close:hover {
+  background: #252520;
+  border-color: #9a87e8;
+  transform: scale(1.04);
+}
+
+.auth-page__main {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 16px 20px;
+}
+
+.auth-page__panel {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-page__copy {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.auth-page__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c4b5fd;
+  background: rgba(154, 135, 232, 0.12);
+  border: 1px solid rgba(154, 135, 232, 0.28);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.auth-page__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: #f4f3ee;
+}
+
+.auth-page__subtitle {
+  margin: 8px auto 0;
+  max-width: 34ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #b7b5ad;
+}
+
+.auth-page__card {
+  background: #1b1b18;
+  border: 1px solid #3d3c36;
+  border-radius: 16px;
+  padding: 8px 8px 4px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+}
+
+.auth-page .cl-rootBox,
+.auth-page .cl-cardBox,
+.auth-page .cl-card {
+  width: 100% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+.auth-page .cl-headerTitle,
+.auth-page .cl-headerSubtitle,
+.auth-page .cl-logoBox {
+  display: none !important;
+}
+
+.auth-page .cl-header {
+  display: none !important;
+}
+
+.auth-page .cl-socialButtonsBlockButton {
+  background: #252520 !important;
+  border: 1px solid #4a4943 !important;
+  color: #f4f3ee !important;
+  box-shadow: none !important;
+}
+
+.auth-page .cl-socialButtonsBlockButton:hover {
+  background: #2e2e28 !important;
+}
+
+.auth-page .cl-socialButtonsBlockButtonText,
+.auth-page .cl-formFieldLabel,
+.auth-page .cl-formFieldLabelRow,
+.auth-page .cl-identityPreviewText,
+.auth-page .cl-identityPreviewEditButton,
+.auth-page .cl-footerActionText,
+.auth-page .cl-dividerText,
+.auth-page .cl-internal-1dauvpw {
+  color: #d8d6ce !important;
+}
+
+.auth-page .cl-formFieldInput {
+  background: #11110f !important;
+  color: #f4f3ee !important;
+  border: 1px solid #4a4943 !important;
+  box-shadow: none !important;
+  caret-color: #eae9e3;
+}
+
+.auth-page .cl-formFieldInput::placeholder {
+  color: #8a887f !important;
+}
+
+.auth-page .cl-formFieldInput:focus {
+  border-color: #9a87e8 !important;
+  box-shadow: 0 0 0 3px rgba(154, 135, 232, 0.22) !important;
+}
+
+.auth-page .cl-formButtonPrimary {
+  background: #9a87e8 !important;
+  color: #11110f !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+}
+
+.auth-page .cl-formButtonPrimary:hover {
+  background: #ab9aee !important;
+}
+
+.auth-page .cl-footerActionLink,
+.auth-page .cl-formResendCodeLink {
+  color: #c4b5fd !important;
+}
+
+.auth-page .cl-dividerLine {
+  background: #3d3c36 !important;
+}
+
+.auth-page .cl-internal-b3fm6y {
+  display: none !important;
+}

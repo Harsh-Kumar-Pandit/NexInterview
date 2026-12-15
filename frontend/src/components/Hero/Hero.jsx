@@ -18,7 +18,7 @@ const handleStartInterview = () => {
 
   return (
     <>
-      <section className="hero-section">
+      <section id="hero" className="hero-section">
         <div className="hero-bg-mesh" />
         <div className="hero-grid" />
         <div className="hero-orb hero-orb1" />

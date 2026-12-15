@@ -1,5 +1,11 @@
 import express from "express";
 import { protectRoute } from "../middleware/protectRoutes.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
+import {
+  getAllProblems,
+  getProblemById,
+  submitProblemSolution,
+} from "../controller/problemController.js";
 import {
   getAllDrafts,
   getDraft,
@@ -17,6 +23,11 @@ import {
 } from "../controller/practiceController.js";
 
 const router = express.Router();
+const submitLimiter = createRateLimiter({ windowMs: 60_000, max: 20, keyPrefix: "dsa-submit" });
+
+router.get("/problems", getAllProblems);
+router.get("/problems/:problemId", getProblemById);
+router.post("/problems/:problemId/submit", protectRoute, submitLimiter, submitProblemSolution);
 
 router.get("/drafts", protectRoute, getAllDrafts);
 router.get("/drafts/:problemId/:language", protectRoute, getDraft);

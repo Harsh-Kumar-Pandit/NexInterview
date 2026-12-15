@@ -15,8 +15,13 @@ import Footer from "../components/Footer/Footer";
 import ProblemCard from "../components/ProblemCard/ProblemCard";
 import HrPracticeView from "../components/Practice/HrPracticeView";
 import TechFundamentalsView from "../components/Practice/TechFundamentalsView";
-import { COMPANIES, getDailyChallenge, PROBLEM_TOPICS, PROBLEMS } from "../data/problems";
-import { useAllDrafts, useProgressSummary, useToggleBookmark } from "../hooks/usePractice";
+import { COMPANIES, DSA_CATEGORIES, getDailyChallenge, PROBLEMS } from "../data/problems";
+import {
+  useAllDrafts,
+  useProblems,
+  useProgressSummary,
+  useToggleBookmark,
+} from "../hooks/usePractice";
 import { DifficultyBadge, StatusBadge } from "../components/ui/Badge";
 import { EmptyState, SkeletonBox } from "../components/ui/StateViews";
 import { Button } from "../components/ui/Button";
@@ -51,18 +56,34 @@ export default function ProblemPage() {
   const [company, setCompany] = useState("All Companies");
   const [statusFilter, setStatusFilter] = useState("all");
 
+  const { data: problemsData, isLoading: loadingProblems } = useProblems();
   const { data: progress, isLoading: loadingProgress } = useProgressSummary(isSignedIn);
   const { data: draftsData } = useAllDrafts(isSignedIn);
   const toggleBookmarkMutation = useToggleBookmark();
 
-  const allProblems = useMemo(() => Object.values(PROBLEMS), []);
-  const daily = useMemo(() => getDailyChallenge(), []);
+  const allProblems = useMemo(() => {
+    const list = problemsData?.problems;
+    return Array.isArray(list) && list.length > 0 ? list : Object.values(PROBLEMS);
+  }, [problemsData]);
+
+  const daily = useMemo(() => getDailyChallenge(allProblems), [allProblems]);
   const solvedSet = useMemo(() => new Set(progress?.solvedProblemIds || []), [progress]);
   const attemptedSet = useMemo(() => new Set(progress?.attemptedProblemIds || []), [progress]);
   const bookmarkSet = useMemo(() => new Set(progress?.bookmarks || []), [progress]);
 
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+    for (const cat of DSA_CATEGORIES) counts[cat] = 0;
+    for (const p of allProblems) {
+      if (p.category && counts[p.category] !== undefined) counts[p.category] += 1;
+    }
+    return counts;
+  }, [allProblems]);
+
   const latestDraft = draftsData?.drafts?.[0] || progress?.latestDraft || null;
-  const latestProblem = latestDraft ? PROBLEMS[latestDraft.problemId] : null;
+  const latestProblem = latestDraft
+    ? allProblems.find((p) => p.id === latestDraft.problemId) || PROBLEMS[latestDraft.problemId] || null
+    : null;
 
   const filteredProblems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -72,8 +93,9 @@ export default function ProblemPage() {
       }
       if (topic !== "All Topics") {
         const normalizedTopics = new Set([
+          p.category,
           ...(p.topics || []),
-          ...((p.topics || []).includes("Hash Tables") ? ["Hashing"] : []),
+          ...((p.topics || []).includes("Hash Tables") ? ["Arrays & Hashing", "Hashing"] : []),
         ]);
         if (!normalizedTopics.has(topic)) return false;
       }
@@ -84,7 +106,7 @@ export default function ProblemPage() {
       if (statusFilter === "unsolved" && solvedSet.has(p.id)) return false;
       if (statusFilter === "bookmarked" && !bookmarkSet.has(p.id)) return false;
       if (q) {
-        const hay = `${p.title} ${p.category} ${(p.topics || []).join(" ")} ${(p.companies || []).join(" ")} ${p.description?.text || ""}`.toLowerCase();
+        const hay = `${p.problemNumber ?? ""} #${p.problemNumber ?? ""} ${p.title} ${p.category} ${(p.topics || []).join(" ")} ${(p.subtopics || []).join(" ")} ${(p.companies || []).join(" ")} ${p.description?.text || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -236,10 +258,10 @@ export default function ProblemPage() {
                     className="w-full h-9 px-3 rounded-lg bg-[#151512] border border-[#302F29] text-sm text-[#EAE9E3] focus:outline-none focus:border-[#9A87E8]"
                     aria-label="Filter by topic"
                   >
-                    <option value="All Topics">All Topics</option>
-                    {PROBLEM_TOPICS.map((t) => (
+                    <option value="All Topics">All Categories ({allProblems.length})</option>
+                    {DSA_CATEGORIES.map((t) => (
                       <option key={t} value={t}>
-                        {t}
+                        {t} ({categoryCounts[t] ?? 0})
                       </option>
                     ))}
                   </select>
@@ -303,7 +325,36 @@ export default function ProblemPage() {
               </div>
             </div>
 
-            {isSignedIn && loadingProgress ? (
+            {/* Compact Category Bar */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTopic("All Topics")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                  topic === "All Topics"
+                    ? "bg-[#9A87E8]/15 text-[#9A87E8] border-[#9A87E8]/40"
+                    : "bg-[#1B1B18] text-[#A09E95] border-[#302F29] hover:text-[#EAE9E3]"
+                }`}
+              >
+                All · {allProblems.length}
+              </button>
+              {DSA_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setTopic(cat)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                    topic === cat
+                      ? "bg-[#9A87E8]/15 text-[#9A87E8] border-[#9A87E8]/40"
+                      : "bg-[#1B1B18] text-[#A09E95] border-[#302F29] hover:text-[#EAE9E3]"
+                  }`}
+                >
+                  {cat} · {categoryCounts[cat] ?? 0}
+                </button>
+              ))}
+            </div>
+
+            {(loadingProblems && allProblems.length <= 7) || (isSignedIn && loadingProgress) ? (
               <div className="space-y-3">
                 {[...Array(5)].map((_, i) => (
                   <SkeletonBox key={i} className="h-[72px] w-full" />
@@ -334,10 +385,12 @@ export default function ProblemPage() {
                 {filteredProblems.map((p) => (
                   <ProblemCard
                     key={p.id}
+                    problemNumber={p.problemNumber}
                     id={p.id}
                     title={p.title}
                     difficulty={p.difficulty}
                     topics={p.topics}
+                    subtopics={p.subtopics}
                     companies={p.companies}
                     solved={solvedSet.has(p.id)}
                     attempted={attemptedSet.has(p.id)}

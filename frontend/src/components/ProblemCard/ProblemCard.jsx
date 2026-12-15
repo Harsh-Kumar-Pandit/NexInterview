@@ -3,10 +3,12 @@ import { BookmarkIcon, CheckCircle2Icon, ChevronRightIcon, CircleDotIcon } from 
 import { DifficultyBadge, TopicTag } from "../ui/Badge";
 
 export default function ProblemCard({
+  problemNumber = null,
   id,
   title,
   difficulty = "Easy",
   topics = [],
+  subtopics = [],
   companies = [],
   solved = false,
   attempted = false,
@@ -32,18 +34,31 @@ export default function ProblemCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
+            {problemNumber != null && (
+              <span className="text-xs font-mono text-[#77766F] shrink-0">
+                #{String(problemNumber).padStart(2, "0")}
+              </span>
+            )}
             <span className="text-sm font-medium text-[#EAE9E3] group-hover:text-white truncate">
               {title}
             </span>
             <DifficultyBadge difficulty={difficulty} />
           </div>
 
-          {(topics.length > 0 || companies.length > 0) && (
+          {(topics.length > 0 || subtopics.length > 0 || companies.length > 0) && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              {topics.map((topic) => (
+              {topics.slice(0, 2).map((topic) => (
                 <TopicTag key={topic}>{topic}</TopicTag>
               ))}
-              {companies.slice(0, 3).map((company) => (
+              {subtopics.slice(0, 2).map((sub) => (
+                <span
+                  key={sub}
+                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#151512] text-[#A09E95] border border-[#302F29]"
+                >
+                  {sub}
+                </span>
+              ))}
+              {companies.slice(0, 2).map((company) => (
                 <span
                   key={company}
                   className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#22221E] text-[#C49A65] border border-[#302F29]"

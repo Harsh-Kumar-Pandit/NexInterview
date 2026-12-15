@@ -1,4 +1,5 @@
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router";
 import { useUser } from "@clerk/react";
 import {
   ArrowRightIcon,
@@ -76,6 +77,12 @@ const HIGHLIGHTS = [
 
 export default function HomePage() {
   const { isSignedIn } = useUser();
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash !== "#hero") return;
+    document.getElementById("hero")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash]);
 
   return (
     <div className="min-h-screen bg-[#11110F] text-[#EAE9E3] flex flex-col">
@@ -83,7 +90,7 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* ── Hero ── */}
-        <section className="border-b border-[#302F29]">
+        <section id="hero" className="border-b border-[#302F29] scroll-mt-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-20 lg:pt-20 lg:pb-24">
             <div className="max-w-3xl">
               <StatusBadge variant="accent">Practice · Sessions · Improve</StatusBadge>

@@ -17,7 +17,7 @@ import { Card, CardHeader } from "../components/ui/Card";
 import { DifficultyBadge, StatusBadge } from "../components/ui/Badge";
 import { EmptyState, ErrorState, SkeletonBox } from "../components/ui/StateViews";
 import { PROBLEMS } from "../data/problems";
-import { useProgressSummary } from "../hooks/usePractice";
+import { useProblems, useProgressSummary } from "../hooks/usePractice";
 
 function formatDateTime(dateStr) {
   if (!dateStr) return "";
@@ -31,10 +31,11 @@ function formatDateTime(dateStr) {
 }
 
 export default function ProgressPage() {
+  const { data: problemsData } = useProblems();
   const { data: progress, isLoading, isError, refetch } = useProgressSummary(true);
   const [expandedReviewId, setExpandedReviewId] = useState(null);
 
-  const totalProblems = Object.keys(PROBLEMS).length;
+  const totalProblems = problemsData?.problems?.length || Object.keys(PROBLEMS).length;
   const diff = progress?.difficultyBreakdown || { easy: 0, medium: 0, hard: 0 };
   const reviews = progress?.recentReviews || [];
   const evaluations = progress?.recentEvaluations || [];

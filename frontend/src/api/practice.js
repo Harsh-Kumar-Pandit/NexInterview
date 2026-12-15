@@ -1,6 +1,21 @@
 import axiosInstance from "../lib/axios";
 
 export const practiceApi = {
+  getProblems: async () => {
+    const res = await axiosInstance.get("/practice/problems");
+    return res.data;
+  },
+  getProblem: async (problemId) => {
+    const res = await axiosInstance.get(`/practice/problems/${encodeURIComponent(problemId)}`);
+    return res.data;
+  },
+  submitProblemSolution: async (problemId, payload) => {
+    const res = await axiosInstance.post(
+      `/practice/problems/${encodeURIComponent(problemId)}/submit`,
+      payload
+    );
+    return res.data;
+  },
   getAllDrafts: async () => {
     const res = await axiosInstance.get("/practice/drafts");
     return res.data;

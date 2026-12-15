@@ -2,6 +2,32 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { practiceApi } from "../api/practice";
 
+export const useProblems = () =>
+  useQuery({
+    queryKey: ["dsaProblems"],
+    queryFn: practiceApi.getProblems,
+    staleTime: 5 * 60 * 1000,
+  });
+
+export const useProblem = (problemId, enabled = true) =>
+  useQuery({
+    queryKey: ["dsaProblem", problemId],
+    queryFn: () => practiceApi.getProblem(problemId),
+    enabled: Boolean(enabled && problemId),
+    staleTime: 5 * 60 * 1000,
+  });
+
+export const useSubmitProblemSolution = (problemId) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => practiceApi.submitProblemSolution(problemId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["practiceProgress"] });
+      queryClient.invalidateQueries({ queryKey: ["problemHistory", problemId] });
+    },
+  });
+};
+
 export const useProgressSummary = (enabled = true) =>
   useQuery({
     queryKey: ["practiceProgress"],

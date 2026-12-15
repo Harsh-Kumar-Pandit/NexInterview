@@ -50,6 +50,7 @@ import {
   bindYjsToMonaco,
 } from "../lib/yjsMonacoBinding";
 import { useCollabSession } from "../hooks/useCollabSession";
+import { useProblems } from "../hooks/usePractice";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import useStreamClient from "../hooks/useStreamClient";
 import {
@@ -121,13 +122,22 @@ export default function SessionPage() {
   );
   const isMember = isHost || isParticipant;
 
+  const { data: problemsData } = useProblems();
+  const problemsById = useMemo(() => {
+    const map = { ...PROBLEMS };
+    for (const p of problemsData?.problems || []) {
+      map[p.id] = p;
+    }
+    return map;
+  }, [problemsData]);
+
   const problemData = useMemo(() => {
     if (!session) return null;
-    if (session.problemId && PROBLEMS[session.problemId]) {
-      return PROBLEMS[session.problemId];
+    if (session.problemId && problemsById[session.problemId]) {
+      return problemsById[session.problemId];
     }
-    return Object.values(PROBLEMS).find((p) => p.title === session.problem) || null;
-  }, [session]);
+    return Object.values(problemsById).find((p) => p.title === session.problem) || null;
+  }, [session, problemsById]);
 
   const initialStarterCode =
     problemData?.starterCode?.[session?.language || "javascript"] ||
@@ -189,11 +199,11 @@ export default function SessionPage() {
 
   const activeProblemData = useMemo(() => {
     if (activeWorkspaceType !== "dsa") return problemData;
-    if (activeQuestion?.questionId && PROBLEMS[activeQuestion.questionId]) {
-      return PROBLEMS[activeQuestion.questionId];
+    if (activeQuestion?.questionId && problemsById[activeQuestion.questionId]) {
+      return problemsById[activeQuestion.questionId];
     }
     return problemData;
-  }, [activeWorkspaceType, activeQuestion, problemData]);
+  }, [activeWorkspaceType, activeQuestion, problemData, problemsById]);
 
   const hrQuestionDetail = useMemo(() => {
     if (activeWorkspaceType !== "hr" || !activeQuestion?.questionId) return null;

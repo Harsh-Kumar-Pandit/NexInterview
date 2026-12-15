@@ -1,16 +1,19 @@
-export const PROBLEM_TOPICS = [
-  "Arrays",
+export const DSA_CATEGORIES = [
+  "Arrays & Hashing",
   "Strings",
-  "Hashing",
-  "Two Pointers",
-  "Sliding Window",
+  "Two Pointers & Sliding Window",
   "Binary Search",
   "Linked Lists",
-  "Stacks and Queues",
-  "Trees",
+  "Stacks & Queues",
+  "Recursion & Backtracking",
+  "Trees & BST",
+  "Heaps & Greedy",
   "Graphs",
   "Dynamic Programming",
+  "Tries & Bit Manipulation",
 ];
+
+export const PROBLEM_TOPICS = DSA_CATEGORIES;
 
 export const COMPANIES = [
   "Google",
@@ -671,8 +674,10 @@ export function checkIfTestsPassed(actualOutput, expectedOutput) {
   return normalizeOutput(actualOutput) === normalizeOutput(expectedOutput);
 }
 
-export function getDailyChallenge() {
-  const list = Object.values(PROBLEMS);
+export function getDailyChallenge(problemsList = null) {
+  const sourceList = Array.isArray(problemsList) && problemsList.length > 0 ? problemsList : Object.values(PROBLEMS);
+  const curated = sourceList.filter((p) => p.source === "curated-100");
+  const list = curated.length > 0 ? curated : sourceList;
   const dateKey = new Date().toISOString().slice(0, 10);
   let hash = 0;
   for (let i = 0; i < dateKey.length; i++) {

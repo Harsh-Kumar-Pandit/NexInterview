@@ -16,9 +16,11 @@ import { reviewCode } from "../api/ai";
 import { practiceApi } from "../api/practice";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import {
+  useProblem,
   useProblemDraft,
   useProblemHistory,
   useProblemNote,
+  useProblems,
   useProgressSummary,
   useSaveProblemNote,
   useToggleBookmark,
@@ -30,8 +32,19 @@ export default function ProblemIdpage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const currentProblemId = id && PROBLEMS[id] ? id : "two-sum";
-  const currentProblem = PROBLEMS[currentProblemId];
+  const currentProblemId = id || "two-sum";
+  const { data: problemsListData } = useProblems();
+  const { data: problemRes, isLoading: loadingProblem } = useProblem(currentProblemId, true);
+
+  const fallbackProblem = PROBLEMS[currentProblemId] || PROBLEMS["two-sum"];
+  const currentProblem = problemRes?.problem || fallbackProblem;
+  const isTargetProblemReady =
+    Boolean(problemRes?.problem && problemRes.problem.id === currentProblemId) ||
+    Boolean(PROBLEMS[currentProblemId]);
+  const allProblemsList =
+    problemsListData?.problems?.length > 0
+      ? problemsListData.problems
+      : Object.values(PROBLEMS);
 
   const { data: profileData } = useUserProfile(true);
   const { data: progressData } = useProgressSummary(true);
@@ -55,7 +68,7 @@ export default function ProblemIdpage() {
   const { data: draftData, isFetched: isDraftFetched } = useProblemDraft(
     currentProblemId,
     selectedLanguage,
-    true
+    isTargetProblemReady
   );
 
   const [code, setCode] = useState(currentProblem.starterCode[selectedLanguage] || "");
@@ -77,7 +90,7 @@ export default function ProblemIdpage() {
 
   useEffect(() => {
     const key = `${currentProblemId}:${selectedLanguage}`;
-    if (!isDraftFetched) return;
+    if (!isTargetProblemReady || !isDraftFetched) return;
     if (hydratedKeyRef.current === key) return;
 
     hydratedKeyRef.current = key;
@@ -94,7 +107,7 @@ export default function ProblemIdpage() {
     setOutput(null);
     setShowAiReview(false);
     setAiReview(null);
-  }, [currentProblemId, selectedLanguage, isDraftFetched, draftData, currentProblem]);
+  }, [currentProblemId, selectedLanguage, isTargetProblemReady, isDraftFetched, draftData, currentProblem]);
 
   const persistDraft = useCallback(
     async (nextCode, problemIdToSave, langToSave, editTs) => {
@@ -189,6 +202,38 @@ export default function ProblemIdpage() {
     setOutput(null);
 
     try {
+      // Official Submit validates against BOTH public and backend-hidden test cases
+      if (isSubmit && !customCase) {
+        const res = await practiceApi.submitProblemSolution(currentProblemId, {
+          language: selectedLanguage,
+          code,
+        });
+        const testsPassed = Boolean(res.passed);
+        setOutput({
+          ...res,
+          testsPassed,
+          actionType: "submit",
+        });
+
+        queryClient.invalidateQueries({ queryKey: ["problemHistory", currentProblemId] });
+        queryClient.invalidateQueries({ queryKey: ["practiceProgress"] });
+
+        if (res.error || res.success === false) {
+          toast.error(res.statusDescription || "Execution failed");
+        } else if (testsPassed) {
+          confetti({ particleCount: 70, spread: 120, origin: { x: 0.3, y: 0.6 } });
+          confetti({ particleCount: 70, spread: 120, origin: { x: 0.7, y: 0.6 } });
+          toast.success(
+            `Accepted! ${res.publicPassed}/${res.publicTotal} public & ${res.hiddenPassed}/${res.hiddenTotal} hidden tests passed`
+          );
+        } else {
+          toast.error(
+            `Passed ${res.publicPassed}/${res.publicTotal} public · ${res.hiddenPassed}/${res.hiddenTotal} hidden tests`
+          );
+        }
+        return;
+      }
+
       const starter = currentProblem.starterCode[selectedLanguage] || "";
       const runTests = !customCase && (isSubmit || code !== starter);
       const result = await executeCode(selectedLanguage, code, runTests, {
@@ -291,7 +336,7 @@ export default function ProblemIdpage() {
       problem={currentProblem}
       currentProblemId={currentProblemId}
       onProblemChange={handleProblemChange}
-      allProblems={Object.values(PROBLEMS)}
+      allProblems={allProblemsList}
       isSolved={solvedSet.has(currentProblemId)}
       isBookmarked={bookmarkSet.has(currentProblemId)}
       onToggleBookmark={(pid) => toggleBookmarkMutation.mutate(pid)}
@@ -373,7 +418,11 @@ export default function ProblemIdpage() {
         </div>
       )}
 
-      {isDesktop ? (
+      {!isTargetProblemReady && loadingProblem ? (
+        <div className="flex-1 flex items-center justify-center text-sm text-[#A09E95]">
+          Loading problem workspace...
+        </div>
+      ) : isDesktop ? (
         <div className="flex flex-1 min-h-0 overflow-hidden">
           <PanelGroup direction="horizontal" className="h-full w-full min-h-0">
             <Panel defaultSize={40} minSize={28} className="min-h-0 overflow-hidden">

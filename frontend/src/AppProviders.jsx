@@ -30,6 +30,8 @@ export default function AppProviders() {
     <QueryClientProvider client={queryClient}>
       <ClerkProvider
         publishableKey={PUBLISHABLE_KEY}
+        signInUrl="/sign-in"
+        signUpUrl="/sign-up"
         routerPush={(to) => navigate(to)}
         routerReplace={(to) => navigate(to, { replace: true })}
       >

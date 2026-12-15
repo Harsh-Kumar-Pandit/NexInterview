@@ -29,7 +29,7 @@ import { Card, CardHeader } from "../components/ui/Card";
 import { DifficultyBadge, StatusBadge } from "../components/ui/Badge";
 import { EmptyState, ErrorState, SkeletonBox } from "../components/ui/StateViews";
 import { PROBLEMS } from "../data/problems";
-import { useProgressSummary } from "../hooks/usePractice";
+import { useProblems, useProgressSummary } from "../hooks/usePractice";
 import { useAiInterviewHistory } from "../hooks/useAiInterview";
 import {
   useActiveSessions,
@@ -67,6 +67,7 @@ export default function Dashboard() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showBuyTokens, setShowBuyTokens] = useState(false);
 
+  const { data: problemsData } = useProblems();
   const {
     data: progress,
     isLoading: loadingProgress,
@@ -90,7 +91,10 @@ export default function Dashboard() {
     (aiWallet.freeCreditsRemaining ?? 0) === 0 &&
     (aiWallet.tokenBalance ?? 0) < (aiWallet.tokenCost ?? 1);
 
-  const allProblems = useMemo(() => Object.values(PROBLEMS), []);
+  const allProblems = useMemo(() => {
+    const list = problemsData?.problems;
+    return Array.isArray(list) && list.length > 0 ? list : Object.values(PROBLEMS);
+  }, [problemsData]);
   const activeSessions = activeSessionsData?.sessions || [];
   const pendingInvitations = (invitationsData?.invitations || []).filter(
     (inv) => inv.status === "pending"
@@ -107,11 +111,16 @@ export default function Dashboard() {
   const weakTopics = progress?.weakTopics || [];
 
   const continueProblem = useMemo(() => {
-    if (progress?.latestDraft?.problemId && PROBLEMS[progress.latestDraft.problemId]) {
-      return {
-        problem: PROBLEMS[progress.latestDraft.problemId],
-        reason: "Resume your latest saved draft",
-      };
+    if (progress?.latestDraft?.problemId) {
+      const draftProb =
+        allProblems.find((p) => p.id === progress.latestDraft.problemId) ||
+        PROBLEMS[progress.latestDraft.problemId];
+      if (draftProb) {
+        return {
+          problem: draftProb,
+          reason: "Resume your latest saved draft",
+        };
+      }
     }
     const solvedSet = new Set(progress?.solvedProblemIds || []);
     const nextUnsolved = allProblems.find((p) => !solvedSet.has(p.id));

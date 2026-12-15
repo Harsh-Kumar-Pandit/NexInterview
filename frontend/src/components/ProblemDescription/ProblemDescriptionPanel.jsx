@@ -41,8 +41,10 @@ export default function ProblemDescriptionPanel({
     setOpenHints((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
+  const allById = {};
+  for (const p of allProblems) allById[p.id] = p;
   const relatedProblems = (problem.relatedIds || [])
-    .map((rid) => PROBLEMS[rid])
+    .map((rid) => allById[rid] || PROBLEMS[rid])
     .filter(Boolean);
 
   const displayedNote = draftNote !== null ? draftNote : noteContent;
@@ -55,6 +57,7 @@ export default function ProblemDescriptionPanel({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-semibold text-[#EAE9E3] truncate">
+                {problem.problemNumber != null ? `${problem.problemNumber}. ` : ""}
                 {problem.title}
               </h1>
               <DifficultyBadge difficulty={problem.difficulty} />
@@ -70,6 +73,14 @@ export default function ProblemDescriptionPanel({
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {problem.topics?.map((t) => (
                   <TopicTag key={t}>{t}</TopicTag>
+                ))}
+                {problem.subtopics?.map((st) => (
+                  <span
+                    key={st}
+                    className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-[#151512] text-[#A09E95] border border-[#302F29]"
+                  >
+                    {st}
+                  </span>
                 ))}
                 {problem.companies?.map((c) => (
                   <span
@@ -112,6 +123,7 @@ export default function ProblemDescriptionPanel({
           >
             {allProblems.map((p) => (
               <option key={p.id} value={p.id}>
+                {p.problemNumber != null ? `#${p.problemNumber} · ` : ""}
                 {p.title} ({p.difficulty})
               </option>
             ))}
@@ -123,6 +135,7 @@ export default function ProblemDescriptionPanel({
           {[
             { id: "description", label: "Description" },
             { id: "hints", label: `Hints (${problem.hints?.length || 0})` },
+            ...(problem.editorial ? [{ id: "editorial", label: "Editorial" }] : []),
             { id: "tests", label: `Test Cases (${customTestCases.length})` },
             { id: "attempts", label: `Attempts (${attempts.length})` },
             { id: "notes", label: "Notes" },
@@ -272,6 +285,51 @@ export default function ProblemDescriptionPanel({
                   </div>
                 );
               })
+            )}
+          </div>
+        )}
+
+        {activeTab === "editorial" && problem.editorial && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-lg bg-[#1B1B18] border border-[#302F29] p-3">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#77766F]">
+                  Time Complexity
+                </div>
+                <div className="text-sm font-mono font-semibold text-[#49B58A] mt-1">
+                  {problem.editorial.timeComplexity}
+                </div>
+              </div>
+              <div className="rounded-lg bg-[#1B1B18] border border-[#302F29] p-3">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#77766F]">
+                  Space Complexity
+                </div>
+                <div className="text-sm font-mono font-semibold text-[#9A87E8] mt-1">
+                  {problem.editorial.spaceComplexity}
+                </div>
+              </div>
+            </div>
+
+            {problem.editorial.approach && (
+              <section className="rounded-lg bg-[#1B1B18] border border-[#302F29] p-3.5 space-y-1.5">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#C49A65]">
+                  Optimal Approach
+                </h2>
+                <p className="text-xs text-[#EAE9E3] leading-relaxed">
+                  {problem.editorial.approach}
+                </p>
+              </section>
+            )}
+
+            {problem.editorial.keyTakeaway && (
+              <section className="rounded-lg bg-[#9A87E8]/10 border border-[#9A87E8]/30 p-3.5 space-y-1">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#9A87E8]">
+                  Key Takeaway
+                </h2>
+                <p className="text-xs text-[#EAE9E3] leading-relaxed">
+                  {problem.editorial.keyTakeaway}
+                </p>
+              </section>
             )}
           </div>
         )}

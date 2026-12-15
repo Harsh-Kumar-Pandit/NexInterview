@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { PROBLEMS } from "../../data/problems";
+import { useProblems } from "../../hooks/usePractice";
 import { HR_CATEGORIES, HR_QUESTIONS } from "../../data/hrQuestions";
 import { TECH_QUESTIONS, TECH_SUBJECTS } from "../../data/techQuestions";
 import { Button } from "../ui/Button";
@@ -132,6 +133,7 @@ export default function CreateSessionModal({
   const [inviteeEmail, setInviteeEmail] = useState("");
   const [interviewType, setInterviewType] = useState("dsa");
   const [dsaDifficultyFilter, setDsaDifficultyFilter] = useState("All");
+  const [dsaSearch, setDsaSearch] = useState("");
   const [hrCategoryFilter, setHrCategoryFilter] = useState("All");
   const [techSubjectFilter, setTechSubjectFilter] = useState(TECH_SUBJECTS[0]);
 
@@ -156,7 +158,11 @@ export default function CreateSessionModal({
   const [errorMsg, setErrorMsg] = useState("");
   const [createdSession, setCreatedSession] = useState(null);
 
-  const allDsa = useMemo(() => Object.values(PROBLEMS), []);
+  const { data: problemsData } = useProblems();
+  const allDsa = useMemo(() => {
+    const list = problemsData?.problems;
+    return Array.isArray(list) && list.length > 0 ? list : Object.values(PROBLEMS);
+  }, [problemsData]);
 
   if (!isOpen) return null;
 
@@ -525,29 +531,46 @@ export default function CreateSessionModal({
           {/* STEP 3: SELECT QUESTIONS / ROUNDS */}
           {step === 3 && interviewType === "dsa" && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-[#A09E95]">
                   Select one or more DSA problems ({selectedQuestions.length} selected)
                 </span>
-                <select
-                  value={dsaDifficultyFilter}
-                  onChange={(e) => setDsaDifficultyFilter(e.target.value)}
-                  className="h-8 px-2.5 rounded-lg bg-[#151512] border border-[#302F29] text-xs text-[#EAE9E3]"
-                >
-                  <option value="All">All Difficulties</option>
-                  <option value="Easy">Easy</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Hard">Hard</option>
-                </select>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={dsaSearch}
+                    onChange={(e) => setDsaSearch(e.target.value)}
+                    placeholder="Search title or topic..."
+                    className="h-8 px-2.5 rounded-lg bg-[#151512] border border-[#302F29] text-xs text-[#EAE9E3] placeholder-[#77766F] w-44"
+                  />
+                  <select
+                    value={dsaDifficultyFilter}
+                    onChange={(e) => setDsaDifficultyFilter(e.target.value)}
+                    className="h-8 px-2.5 rounded-lg bg-[#151512] border border-[#302F29] text-xs text-[#EAE9E3]"
+                  >
+                    <option value="All">All Difficulties</option>
+                    <option value="Easy">Easy</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                </div>
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {allDsa
-                  .filter(
-                    (p) =>
-                      dsaDifficultyFilter === "All" ||
-                      p.difficulty.toLowerCase() === dsaDifficultyFilter.toLowerCase()
-                  )
+                  .filter((p) => {
+                    if (
+                      dsaDifficultyFilter !== "All" &&
+                      p.difficulty.toLowerCase() !== dsaDifficultyFilter.toLowerCase()
+                    ) {
+                      return false;
+                    }
+                    const q = dsaSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return `${p.problemNumber ?? ""} ${p.title} ${p.category}`
+                      .toLowerCase()
+                      .includes(q);
+                  })
                   .map((p) => {
                     const checked = selectedQuestions.some((q) => q.questionId === p.id);
                     return (
