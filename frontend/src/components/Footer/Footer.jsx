@@ -38,6 +38,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/docs" className="text-[#77766F] hover:text-[#EAE9E3] transition-colors">
+                  Documentation
+                </Link>
+              </li>
+              <li>
                 <Link to="/dashboard" className="text-[#77766F] hover:text-[#EAE9E3] transition-colors">
                   Dashboard
                 </Link>

@@ -1,7 +1,7 @@
-import axios from "axios";
 import mongoose from "mongoose";
 import Session from "../models/Session.js";
 import { emitRoomEvent } from "../lib/collabSocket.js";
+import { executeOnJudge0 } from "../lib/judge0.js";
 
 const ALLOWED_LANGUAGE_IDS = new Set([62, 63, 71]); // 62: Java, 63: JavaScript, 71: Python
 const MAX_SOURCE_LENGTH = 50_000;
@@ -67,18 +67,14 @@ export const executeCode = async (req, res) => {
     }
 
     const startTime = Date.now();
-    const response = await axios.post(
-      "https://ce.judge0.com/submissions?base64_encoded=false&wait=true",
-      {
-        source_code,
-        language_id: parsedLangId,
-        stdin: typeof stdin === "string" ? stdin.slice(0, 10_000) : "",
-      },
-      { timeout: 15_000 }
-    );
+    const judgeData = await executeOnJudge0({
+      source_code,
+      language_id: parsedLangId,
+      stdin: typeof stdin === "string" ? stdin.slice(0, 10_000) : "",
+    });
     const executionTimeMs = Date.now() - startTime;
 
-    const { stdout, stderr, compile_output, status, time, memory } = response.data || {};
+    const { stdout, stderr, compile_output, status, time, memory } = judgeData;
     const output = stdout || "";
     const error = stderr || compile_output || "";
     const statusDescription = status?.description || "";

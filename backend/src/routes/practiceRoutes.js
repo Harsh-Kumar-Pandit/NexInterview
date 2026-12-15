@@ -4,6 +4,7 @@ import { createRateLimiter } from "../middleware/rateLimit.js";
 import {
   getAllProblems,
   getProblemById,
+  runProblemSolution,
   submitProblemSolution,
 } from "../controller/problemController.js";
 import {
@@ -23,10 +24,12 @@ import {
 } from "../controller/practiceController.js";
 
 const router = express.Router();
+const runLimiter = createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: "dsa-run" });
 const submitLimiter = createRateLimiter({ windowMs: 60_000, max: 20, keyPrefix: "dsa-submit" });
 
 router.get("/problems", getAllProblems);
 router.get("/problems/:problemId", getProblemById);
+router.post("/problems/:problemId/run", protectRoute, runLimiter, runProblemSolution);
 router.post("/problems/:problemId/submit", protectRoute, submitLimiter, submitProblemSolution);
 
 router.get("/drafts", protectRoute, getAllDrafts);

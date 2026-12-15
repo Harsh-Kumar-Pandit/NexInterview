@@ -1,6 +1,6 @@
-import axios from "axios";
 import Problem from "../models/Problem.js";
 import Attempt from "../models/Attempt.js";
+import { executeOnJudge0 } from "../lib/judge0.js";
 import { ALL_PROBLEMS, DSA_CATEGORIES, PROBLEMS_BY_ID } from "../data/allProblems.js";
 
 const LANGUAGE_IDS = {
@@ -170,7 +170,7 @@ export async function getProblemById(req, res) {
   }
 }
 
-export async function submitProblemSolution(req, res) {
+async function evaluateProblemWithJudge0(req, res, { includeHidden = false } = {}) {
   try {
     const userId = req.user?._id;
     const problemId = String(req.params.problemId || "").trim();
@@ -189,9 +189,10 @@ export async function submitProblemSolution(req, res) {
       return res.status(400).json({ message: "Source code exceeds 50,000 character limit." });
     }
 
-    let problem = await Problem.findOne({ id: problemId, isPublished: true })
-      .select("+hiddenTestCases")
-      .lean();
+    const query = Problem.findOne({ id: problemId, isPublished: true });
+    if (includeHidden) query.select("+hiddenTestCases");
+    let problem = await query.lean();
+
     if (!problem && PROBLEMS_BY_ID[problemId]) {
       problem = PROBLEMS_BY_ID[problemId];
     }
@@ -200,22 +201,18 @@ export async function submitProblemSolution(req, res) {
     }
 
     const publicCases = problem.publicTestCases || [];
-    const hiddenCases = problem.hiddenTestCases || [];
+    const hiddenCases = includeHidden ? problem.hiddenTestCases || [] : [];
     const sourceCode = buildSubmissionSource(language, code, publicCases, hiddenCases);
 
     const startTime = Date.now();
-    const response = await axios.post(
-      "https://ce.judge0.com/submissions?base64_encoded=false&wait=true",
-      {
-        source_code: sourceCode,
-        language_id: LANGUAGE_IDS[language],
-        stdin: "",
-      },
-      { timeout: 15_000 }
-    );
+    const judgeData = await executeOnJudge0({
+      source_code: sourceCode,
+      language_id: LANGUAGE_IDS[language],
+      stdin: "",
+    });
     const executionTimeMs = Date.now() - startTime;
 
-    const { stdout, stderr, compile_output, status, time, memory } = response.data || {};
+    const { stdout, stderr, compile_output, status, time, memory } = judgeData;
     const rawStdout = stdout || "";
     const execError = stderr || compile_output || "";
     const statusDescription = status?.description || "";
@@ -242,7 +239,10 @@ export async function submitProblemSolution(req, res) {
     const publicResults = publicCases.map((tc, idx) => {
       const actual = pubOutputs.has(idx) ? pubOutputs.get(idx) : "";
       const expected = tc.expectedOutput;
-      const passed = !hasExecFailure && pubOutputs.has(idx) && normalizeTestOutput(actual) === normalizeTestOutput(expected);
+      const passed =
+        !hasExecFailure &&
+        pubOutputs.has(idx) &&
+        normalizeTestOutput(actual) === normalizeTestOutput(expected);
       return {
         index: idx + 1,
         input: tc.input,
@@ -254,19 +254,21 @@ export async function submitProblemSolution(req, res) {
 
     let hiddenPassed = 0;
     let firstFailedHiddenIndex = null;
-    hiddenCases.forEach((tc, idx) => {
-      const actual = hidOutputs.has(idx) ? hidOutputs.get(idx) : "";
-      const passed =
-        !hasExecFailure &&
-        hidOutputs.has(idx) &&
-        normalizeTestOutput(actual) === normalizeTestOutput(tc.expectedOutput);
-      if (passed) hiddenPassed++;
-      else if (firstFailedHiddenIndex === null) firstFailedHiddenIndex = idx + 1;
-    });
+    if (includeHidden) {
+      hiddenCases.forEach((tc, idx) => {
+        const actual = hidOutputs.has(idx) ? hidOutputs.get(idx) : "";
+        const passed =
+          !hasExecFailure &&
+          hidOutputs.has(idx) &&
+          normalizeTestOutput(actual) === normalizeTestOutput(tc.expectedOutput);
+        if (passed) hiddenPassed++;
+        else if (firstFailedHiddenIndex === null) firstFailedHiddenIndex = idx + 1;
+      });
+    }
 
     const publicPassed = publicResults.filter((r) => r.passed).length;
     const allPublicPassed = publicPassed === publicCases.length;
-    const allHiddenPassed = hiddenPassed === hiddenCases.length;
+    const allHiddenPassed = !includeHidden || hiddenPassed === hiddenCases.length;
     const allPassed = !hasExecFailure && allPublicPassed && allHiddenPassed && publicCases.length > 0;
 
     // Never expose hidden test case outputs in client response or saved attempt output
@@ -285,7 +287,7 @@ export async function submitProblemSolution(req, res) {
       topics: problem.topics || [],
       language,
       code,
-      type: "submit",
+      type: includeHidden ? "submit" : "run",
       status: attemptStatus,
       output: safeOutput.slice(0, 10_000),
       error: String(execError || "").slice(0, 10_000),
@@ -297,8 +299,8 @@ export async function submitProblemSolution(req, res) {
       passed: allPassed,
       publicPassed,
       publicTotal: publicCases.length,
-      hiddenPassed,
-      hiddenTotal: hiddenCases.length,
+      hiddenPassed: includeHidden ? hiddenPassed : 0,
+      hiddenTotal: includeHidden ? hiddenCases.length : 0,
       firstFailedHiddenIndex,
       publicResults,
       output: safeOutput,
@@ -321,11 +323,19 @@ export async function submitProblemSolution(req, res) {
         error: "Code execution timed out",
       });
     }
-    console.error("submitProblemSolution error:", error);
+    console.error("evaluateProblemWithJudge0 error:", error);
     return res.status(500).json({
       success: false,
       passed: false,
-      error: "Failed to execute submission",
+      error: "Failed to execute code",
     });
   }
+}
+
+export function runProblemSolution(req, res) {
+  return evaluateProblemWithJudge0(req, res, { includeHidden: false });
+}
+
+export function submitProblemSolution(req, res) {
+  return evaluateProblemWithJudge0(req, res, { includeHidden: true });
 }

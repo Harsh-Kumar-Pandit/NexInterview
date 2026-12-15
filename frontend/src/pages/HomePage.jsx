@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { useUser } from "@clerk/react";
 import {
   ArrowRightIcon,
+  BookOpenIcon,
   CheckCircle2Icon,
   Code2Icon,
   CpuIcon,
@@ -116,6 +117,12 @@ export default function HomePage() {
                   <Button variant="secondary" size="lg">
                     <PlayIcon className="w-4 h-4 text-[#C49A65]" />
                     Explore Demo
+                  </Button>
+                </Link>
+                <Link to="/docs">
+                  <Button variant="ghost" size="lg">
+                    <BookOpenIcon className="w-4 h-4 text-[#9A87E8]" />
+                    Docs
                   </Button>
                 </Link>
               </div>

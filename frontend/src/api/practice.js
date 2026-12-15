@@ -9,6 +9,13 @@ export const practiceApi = {
     const res = await axiosInstance.get(`/practice/problems/${encodeURIComponent(problemId)}`);
     return res.data;
   },
+  runProblemSolution: async (problemId, payload) => {
+    const res = await axiosInstance.post(
+      `/practice/problems/${encodeURIComponent(problemId)}/run`,
+      payload
+    );
+    return res.data;
+  },
   submitProblemSolution: async (problemId, payload) => {
     const res = await axiosInstance.post(
       `/practice/problems/${encodeURIComponent(problemId)}/submit`,

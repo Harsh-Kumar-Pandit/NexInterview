@@ -7,6 +7,7 @@ import AuthPage from "./pages/AuthPage";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const DemoPage = lazy(() => import("./pages/Demopage"));
+const DocsPage = lazy(() => import("./pages/DocsPage"));
 const ProblemIdpage = lazy(() => import("./pages/ProblemIdpage"));
 const ProblemPage = lazy(() => import("./pages/ProblemPage"));
 const ProgressPage = lazy(() => import("./pages/ProgressPage"));
@@ -83,6 +84,7 @@ export default function App() {
           />
 
           <Route path="/demo" element={<DemoPage />} />
+          <Route path="/docs" element={<DocsPage />} />
 
           <Route
             path="/settings"

@@ -164,6 +164,11 @@ export default function AppNavbar() {
             </>
           ) : (
             <div className="hidden sm:flex items-center gap-2">
+              <Link to="/docs">
+                <Button variant="ghost" size="sm">
+                  Docs
+                </Button>
+              </Link>
               <Link to="/sign-in">
                 <Button variant="ghost" size="sm">
                   Sign in
@@ -237,6 +242,11 @@ export default function AppNavbar() {
             </>
           ) : (
             <div className="pt-2 flex flex-col gap-2">
+              <Link to="/docs" onClick={() => setMobileOpen(false)}>
+                <Button variant="ghost" size="md" className="w-full">
+                  Documentation
+                </Button>
+              </Link>
               <Link to="/sign-in" onClick={() => setMobileOpen(false)}>
                 <Button variant="secondary" size="md" className="w-full">
                   Sign in

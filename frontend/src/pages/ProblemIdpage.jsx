@@ -202,17 +202,24 @@ export default function ProblemIdpage() {
     setOutput(null);
 
     try {
-      // Official Submit validates against BOTH public and backend-hidden test cases
-      if (isSubmit && !customCase) {
-        const res = await practiceApi.submitProblemSolution(currentProblemId, {
-          language: selectedLanguage,
-          code,
-        });
+      // Standard Run (sample cases) & Submit (public + hidden cases) evaluate via backend problem runner
+      // so stale draft trailers or edited comments never cause false mismatches.
+      if (!customCase) {
+        const res = isSubmit
+          ? await practiceApi.submitProblemSolution(currentProblemId, {
+              language: selectedLanguage,
+              code,
+            })
+          : await practiceApi.runProblemSolution(currentProblemId, {
+              language: selectedLanguage,
+              code,
+            });
+
         const testsPassed = Boolean(res.passed);
         setOutput({
           ...res,
           testsPassed,
-          actionType: "submit",
+          actionType,
         });
 
         queryClient.invalidateQueries({ queryKey: ["problemHistory", currentProblemId] });
@@ -221,63 +228,40 @@ export default function ProblemIdpage() {
         if (res.error || res.success === false) {
           toast.error(res.statusDescription || "Execution failed");
         } else if (testsPassed) {
-          confetti({ particleCount: 70, spread: 120, origin: { x: 0.3, y: 0.6 } });
-          confetti({ particleCount: 70, spread: 120, origin: { x: 0.7, y: 0.6 } });
-          toast.success(
-            `Accepted! ${res.publicPassed}/${res.publicTotal} public & ${res.hiddenPassed}/${res.hiddenTotal} hidden tests passed`
-          );
-        } else {
+          if (isSubmit) {
+            confetti({ particleCount: 70, spread: 120, origin: { x: 0.3, y: 0.6 } });
+            confetti({ particleCount: 70, spread: 120, origin: { x: 0.7, y: 0.6 } });
+            toast.success(
+              `Accepted! ${res.publicPassed}/${res.publicTotal} public & ${res.hiddenPassed}/${res.hiddenTotal} hidden tests passed`
+            );
+          } else {
+            toast.success(`Sample tests passed (${res.publicPassed}/${res.publicTotal})`);
+          }
+        } else if (isSubmit) {
           toast.error(
             `Passed ${res.publicPassed}/${res.publicTotal} public · ${res.hiddenPassed}/${res.hiddenTotal} hidden tests`
           );
+        } else {
+          toast.error(`Sample mismatch (${res.publicPassed}/${res.publicTotal} passed)`);
         }
         return;
       }
 
-      const starter = currentProblem.starterCode[selectedLanguage] || "";
-      const runTests = !customCase && (isSubmit || code !== starter);
-      const result = await executeCode(selectedLanguage, code, runTests, {
+      // Custom test case execution via generic stdin runner
+      const result = await executeCode(selectedLanguage, code, false, {
         stdin: customCase?.input || "",
       });
 
-      const expected = customCase
-        ? customCase.expectedOutput || ""
-        : currentProblem.expectedOutput?.[selectedLanguage] || "";
-
+      const expected = customCase.expectedOutput || "";
       const testsPassed = expected
         ? Boolean(result.success) && checkIfTestsPassed(result.output, expected)
         : result.success;
 
-      const enrichedResult = {
+      setOutput({
         ...result,
         testsPassed: expected ? testsPassed : null,
         actionType,
-      };
-      setOutput(enrichedResult);
-
-      if (!customCase) {
-        const status =
-          result.error || !result.success ? "error" : testsPassed ? "passed" : "failed";
-
-        await practiceApi
-          .recordAttempt({
-            problemId: currentProblemId,
-            problemTitle: currentProblem.title,
-            difficulty: currentProblem.difficulty,
-            topics: currentProblem.topics || [],
-            language: selectedLanguage,
-            code,
-            type: actionType,
-            status,
-            output: result.output || "",
-            error: result.error || "",
-            executionTimeMs: result.executionTimeMs,
-          })
-          .catch(() => {});
-
-        queryClient.invalidateQueries({ queryKey: ["problemHistory", currentProblemId] });
-        queryClient.invalidateQueries({ queryKey: ["practiceProgress"] });
-      }
+      });
 
       if (result.error || !result.success) {
         toast.error(result.statusDescription || "Execution failed");
@@ -295,7 +279,19 @@ export default function ProblemIdpage() {
         toast.success("Custom test case executed");
       }
     } catch (err) {
-      toast.error(err?.message || "Execution error");
+      const msg =
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        err?.message ||
+        "Execution error";
+      setOutput({
+        success: false,
+        testsPassed: false,
+        error: msg,
+        statusDescription: err?.response?.status ? `HTTP ${err.response.status}` : "Execution Error",
+        actionType,
+      });
+      toast.error(msg);
     } finally {
       setIsRunning(false);
       setIsSubmitting(false);
